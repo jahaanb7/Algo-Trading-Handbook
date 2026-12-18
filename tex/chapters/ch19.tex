@@ -1,0 +1,134 @@
+\chapter{Exercise, Assignment and Expiry Mechanics}
+
+\begin{idea}[The one idea of this chapter]
+Between the day you open an option and the day it dies, things can happen to it that are not price moves: the holder may exercise it, a seller may be assigned, a dividend may trigger an early claim, or the contract may expire at an awkward price. A strategy that works on paper can fail because of these mechanics. A bot has to know the rules, because they decide whether a defined-risk position stays defined.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Filing a claim on your policy & Exercise & \S\ref{sec:exercise}\\
+The insurer being told to pay & Assignment & \S\ref{sec:exercise}\\
+Claiming early because the boat is about to pay a bonus & Early exercise around a dividend & \S\ref{sec:early}\\
+The last-day storm that parks the price right on the strike & Pin risk & \S\ref{sec:expiry}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Exercise and assignment}
+\label{sec:exercise}
+
+\begin{defn}[Definitions: exercise, assignment]
+To \term{exercise} an option is to use the right it gives: a call holder buys the shares at the strike, a put holder sells them at the strike. \term{Assignment} is the notice that tells an option writer that a holder has exercised, so the writer must perform: deliver the shares (short call) or buy them (short put).
+\end{defn}
+
+Exercise goes through the clearing house (Chapter~3). The OCC receives exercise instructions from the holders' brokers and passes assignments to clearing members, whose brokers then assign individual customers by a method they set (the exact allocation method is each firm's, and I did not confirm OCC's own allocation rule). The writer cannot choose whether or when to be assigned.
+
+\subsection{What actually happens at settlement}
+
+\begin{itemize}
+\item \textbf{Short put assigned:} you buy 100 shares per contract at the strike. Cash leaves your account and shares arrive. If you had a spread, the long put is still open and you may exercise it to sell the shares at its strike.
+\item \textbf{Short call assigned:} you must deliver 100 shares at the strike. If you do not own them, you are short the shares, and your broker may force you to buy them or exercise the long leg of a spread to cover.
+\item \textbf{Index options} (European and cash-settled) have no shares to deliver. At expiry they settle for the cash difference, with no assignment before then \cite{cboespx}.
+\end{itemize}
+
+Stock settlement takes one business day (T+1, Chapter~3), so an assignment on Friday night becomes visible in the account by the weekend or Monday, which is a risk in itself (Section~\ref{sec:expiry}).
+
+\section{Early exercise}
+\label{sec:early}
+
+American-style options can be exercised at any time (Chapter~12). Usually a holder should not: exercising throws away the option's remaining time value, and selling it recovers that value \cite{odd2012}. But there are two cases in which early exercise makes sense.
+
+\subsection{Calls and dividends}
+
+Merton showed that it is never optimal to exercise an American call early on a stock that pays no dividends, because the call is always worth more alive than its intrinsic value \cite{merton1973}. With dividends the answer changes. A call holder gets no dividend, but a shareholder does. If a deep in-the-money call has little time value left and a dividend is about to be paid, exercising the day before the ex-dividend date (Chapter~4) can be worth more than keeping the option.
+
+\begin{example}[Should you exercise a call before the dividend?]
+The stock is at \$110. You hold a call with strike 100, priced at \$10.05: intrinsic value \$10.00, time value \$0.05. A \$0.80 dividend goes ex tomorrow, and the stock will fall by about that amount.
+\begin{itemize}
+\item \textbf{Keep the option.} After the ex-date the stock is about \$109.20, so the call is worth about \(9.20+0.05=\$9.25\). The dividend goes to whoever owns shares, not to you.
+\item \textbf{Exercise today.} You pay \$100 for shares worth \$110. Tomorrow the shares are worth \$109.20 and you receive the \$0.80 dividend, so your position is worth \(109.20+0.80-100=\$10.00\).
+\end{itemize}
+Exercising is worth about \$0.75 more than keeping. The rule of thumb: early exercise is likely when the remaining time value is smaller than the dividend \cite{schwabdividend}. (Selling the option instead would also capture most of the value, but the quoted price a day before the ex-date already reflects this logic, so a deep in-the-money call trades close to intrinsic value.) Brokers warn that short call writers in this situation should expect assignment the day before the ex-dividend date \cite{schwabdividend}.
+\end{example}
+
+This is a risk for the \emph{seller}, and it applies to any strategy with a short call: covered calls, vertical spreads and iron condors. If the short leg is assigned, you are short stock on the ex-date and owe the dividend, and your long leg's protection may be left in an awkward state. Cboe notes that index options, being European, avoid this problem \cite{cboedividend}.
+
+\subsection{Puts and interest}
+
+A deep in-the-money put can also be worth exercising early. By exercising you receive the strike in cash now and can earn interest on it, and there is a floor on a put's value (the stock cannot go below zero). Figure~\ref{fig:early} shows that an American put is worth more than an otherwise identical European put when the stock is well below the strike, precisely because exercising early is sometimes better than waiting. Unlike the dividend case, this depends on interest rates and rarely troubles a short put in small cases.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figs/ch19_early.pdf}
+\caption{Values of European and American puts (strike 100, one year, 25\% volatility, 5\% rate, from a 400-step binomial tree) against the stock price. The American put is worth more when the stock is low, because early exercise has value. The two meet above the strike.}
+\label{fig:early}
+\end{figure}
+
+\section{Expiration}
+\label{sec:expiry}
+
+At expiry, options that are in the money are by default exercised, not left to lapse. The OCC's procedure is called \term{exercise by exception}: an option that is in the money by \$0.01 or more at the close of expiration day is exercised automatically unless the holder gives contrary instructions, though the threshold is a clearing-level convenience and brokers may use their own cutoffs, so it is not strictly automatic \cite{ibkrexercise}. The holder can usually submit a \term{do not exercise} instruction before the broker's deadline, which is later than the market close.
+
+\subsection{Pin risk}
+
+\begin{defn}[Definition: pin risk]
+\term{Pin risk} is the risk that the underlying closes right at a strike on expiration day, so a short option writer does not know until after the close whether it will be assigned.
+\end{defn}
+
+If the stock closes at exactly 100.00 with a short 100 call outstanding, the holder may or may not exercise, and the writer learns the answer only after trading has ended. The writer's position on Monday morning (long shares, short shares or flat) is then unknown and exposed to the weekend's news. The cure is to avoid holding short options through the final hours of expiration day.
+
+\subsection{Spreads that expire unevenly}
+
+A spread's two legs are separate contracts with separate exercise decisions. Suppose you sell a 100 call and buy a 101 call, and the stock finishes at 100.50. The 100 call is in the money and will be exercised against you, but the 101 call is out of the money and expires worthless, so you are left with an unhedged assigned short stock position. Interactive Brokers warns that an expiring spread whose long leg finishes in the money by less than a cent while the short leg is deeper in the money may expire unhedged \cite{ibkrexercise}. In addition, in rare cases (a halted stock or a corporate action) the OCC can change how exercise is processed.
+
+\begin{careful}[Close defined-risk positions before the last day]
+The simplest protection is to close any position with a short leg near the money before expiration day (or earlier), and to close short legs that are deep in the money when a dividend is near. Do not let expiry settle the position. Paying a little extra at the spread to close is cheap compared with an unplanned stock position over the weekend.
+\end{careful}
+
+\section{Corporate actions and special situations}
+
+Chapter~4 described splits and non-standard contracts. Mergers, special dividends and halts can also change a contract's terms or its exercise rules, and the OCC decides adjustments case by case \cite{occsplit}. Your bot should, as part of its daily routine, read corporate-action notices for every underlying it holds and flag any position affected.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Close short options before expiration day,} or at the latest before the final hour, and never carry a short leg through a weekend with the stock near the strike.
+\item \textbf{Check the dividend calendar daily.} For short American calls with little time value and an ex-date inside two days, close or roll them.
+\item \textbf{Reconcile positions every morning.} Overnight assignment changes your position. Compare the broker's holdings with the bot's, and handle unexpected shares first (Chapter~39).
+\item \textbf{Treat assignment as an event, not an error.} The bot must have a defined response: sell the shares, exercise the long leg, or hold, according to risk limits.
+\item \textbf{Prefer European, cash-settled index products or ETF options with enough time value,} where early assignment cannot occur or is rare.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Exercise is the holder's use of the right. Assignment is the writer's obligation to perform, allocated by the broker, not chosen by you.
+\item Early exercise of American calls is sensible mainly just before a dividend, when time value is below the dividend.
+\item In-the-money options are exercised by exception at expiry. Pin risk and uneven spread legs can leave an unexpected stock position.
+\item Index options are European and cash-settled: no early assignment.
+\item Close short legs early and reconcile each morning.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A call with strike 50 is worth \$8.10 with the stock at \$58. A \$1.00 dividend goes ex tomorrow. Compute the time value. Is early exercise likely, and why?
+\item You are short a 60 put and the stock closes at 59.50 on expiry. What happens?
+\item You hold a spread: short the 70 call, long the 75 call. The stock ends at 72. What is the status of each leg?
+\item Why can the seller of a European index option not be assigned early?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Intrinsic value \(8.00\), so time value \(\$0.10\), which is less than the \$1.00 dividend. Early exercise is likely.
+\item The put is in the money by \$0.50, so it will be exercised: you buy 100 shares at \$60 per contract, paying \$6{,}000 for stock now worth \$5{,}950.
+\item The 70 call is in the money by 2 and will be exercised (short assigned). The 75 call expires worthless. You are left short 100 shares, with no protection above 75.
+\item A European option can be exercised only at expiry, so there is no holder right to invoke before then.
+\end{enumerate}
+\end{example}

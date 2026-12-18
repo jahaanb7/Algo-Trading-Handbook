@@ -1,0 +1,104 @@
+\chapter{Market Making}
+
+\begin{idea}[The one idea of this chapter]
+A market maker stands on the quay quoting a price to buy and a price to sell, and earns the gap between them. In exchange it takes on two risks: holding crates whose price may move against it (inventory risk) and trading with people who know more than it does (adverse selection). This chapter explains how the quoting works, because the bid-ask spread you pay in every other chapter is the market maker's income, and then explains why a retail bot should not try to be one.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The dealer who always has a price to buy or sell a crate & A market maker & \S\ref{sec:mm}\\
+A trader who knows a storm is coming and sells you his crates first & An informed trader, adverse selection & \S\ref{sec:adverse}\\
+The dealer's pile of unsold crates & Inventory & \S\ref{sec:as}\\
+The dealer's fairest price, shifted by the size of the pile & The reservation price & \S\ref{sec:as}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What a market maker does}
+\label{sec:mm}
+
+\begin{defn}[Definition: market maker]
+A \term{market maker} continuously posts a \term{bid} (a price at which it will buy) and an \term{ask} (a price at which it will sell), profiting from the difference, the \term{spread}, when it buys from one person and sells to another (Chapter~2).
+\end{defn}
+
+If the spread is \$0.10 and the maker buys and sells 1{,}000 shares a day at the posted prices, it earns about \$100 a day, minus costs. That is the whole business model. The market maker provides liquidity, the ability of others to trade right now at a known price. In options, market makers quote thousands of contracts across strikes and expiries, and hedge their option positions with the underlying stock, using the delta of Chapter~15.
+
+\section{Adverse selection}
+\label{sec:adverse}
+
+Not all customers are equal. Some trade for reasons unrelated to price (rebalancing, needing cash). Others trade because they know something: they are \term{informed}. When an informed trader sells to the maker, the price is about to fall, and the maker is left holding crates that lose value. This is \term{adverse selection}: the trades the maker wins are skewed toward the ones that hurt.
+
+Glosten and Milgrom modelled this: even a competitive, risk-neutral market maker who earns zero expected profit will quote a positive spread, because the spread compensates for losses to informed traders \cite{glostenmilgrom1985}. So part of any quoted spread is not profit at all, it is the cost of being picked off. This is why a retail trader should be suspicious of any easy-looking way to capture the spread by posting limit orders: when your order fills, it is often because someone better informed wanted it to.
+
+\section{Inventory and quoting}
+\label{sec:as}
+
+A maker that has bought more than it sold holds \term{inventory} \(q\) (positive: long; negative: short) and is exposed to price moves. It will want to sell more and buy less, so it shifts both quotes down. Avellaneda and Stoikov derived such rules in a limit-order-book model \cite{avellanedastoikov2008}. In their model, with the mid-price \(s\), the inventory \(q\), a risk-aversion parameter \(\gamma\), the volatility \(\sigma\), time remaining \(T-t\) and an order-arrival parameter \(k\):
+\[
+r=s-q\,\gamma\,\sigma^2\,(T-t),\qquad
+\delta=\gamma\sigma^2(T-t)+\frac{2}{\gamma}\ln\!\left(1+\frac{\gamma}{k}\right).
+\]
+Here \(r\) is the \term{reservation price}, the dealer's fair value after adjusting for inventory, and \(\delta\) is the total spread, quoted symmetrically around \(r\): bid \(=r-\delta/2\), ask \(=r+\delta/2\).
+
+\begin{example}[Quotes with inventory]
+\(s=100\), \(\gamma=0.1\), \(\sigma=0.5\) (so \(\sigma^2=0.25\)), \(T-t=1\), \(k=1.5\) (illustrative numbers, not market estimates).
+\begin{itemize}
+\item Spread: \(\delta=0.1\times0.25\times1+(2/0.1)\ln(1+0.1/1.5)=0.025+20\times0.0645=1.316\).
+\item Flat (\(q=0\)): reservation \(=100\); bid \(99.34\), ask \(100.66\).
+\item Long 10 units (\(q=10\)): reservation \(=100-10\times0.1\times0.25=99.75\); bid \(99.09\), ask \(100.41\).
+\end{itemize}
+Holding 10 units, the maker lowers both quotes by \$0.25. The lower ask makes a sale to a buyer more likely, and the lower bid makes another purchase less likely, which pushes inventory back toward zero.
+\end{example}
+
+\section{Why retail should not make markets}
+
+\begin{itemize}
+\item \textbf{Speed.} Quotes are updated in microseconds. An hourly bot posts stale quotes, which informed traders hit first.
+\item \textbf{Costs and rebates.} Exchange fees and rebates, and access to hedging at tight spreads, favour large firms. Muravyev and Pearson show that effective costs depend a lot on execution quality and timing, which is an advantage for the sophisticated \cite{muravyevpearson2020}.
+\item \textbf{Adverse selection.} Retail option orders are handled largely by a few large wholesale market makers (the subject of \cite{bryzgalova2023}), who are well placed to tell which flow is informed. Posting passive orders against better-informed traders tends to produce losing fills.
+\item \textbf{Obligations and capital.} Registered options market makers typically hold substantial capital and take on exchange quoting obligations, which I did not check in detail but which a small account could not meet in any case.
+\end{itemize}
+
+Still, market making is a good lens. A quoted spread is a price for immediacy. If your bot uses limit orders inside the spread (Chapter~36), it is a weak, part-time liquidity provider and inherits the adverse-selection problem in a mild form: the orders that fill are more often the ones where the price then moves against you.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Do not build a market maker.} It is a different business, run at different speeds and sizes.
+\item \textbf{Treat the spread as a cost with two parts:} compensation for the maker's inventory risk and the maker's protection from informed traders. Your cost does not vanish by quoting inside it.
+\item \textbf{Measure fill quality.} Record, for every limit order that fills, the mid-price some minutes later, to see whether fills are followed by adverse moves.
+\item \textbf{Expect partial fills and misses.} Orders that rest at the mid-price fill mostly when the market moves against them.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A market maker earns the spread and bears inventory and adverse-selection risk.
+\item Even a perfectly competitive maker quotes a positive spread because of informed traders.
+\item The Avellaneda--Stoikov model shifts quotes against inventory and widens the spread with volatility and risk aversion.
+\item A retail hourly bot cannot compete as a market maker. Its lesson is to understand costs and fills.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A maker trades 2{,}000 shares a day at a \$0.04 spread, capturing all of it. What is the gross daily revenue?
+\item In the example, what is the reservation price if the maker is short 10 units (\(q=-10\))?
+\item Why does a larger \(\sigma\) widen the spread?
+\item Why might your limit order at the mid-price fill mostly when the price is about to move against you?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(2{,}000\times0.04=\$80\).
+\item \(100-(-10)(0.1)(0.25)=100.25\): both quotes move up.
+\item More volatile prices mean larger inventory losses while the dealer waits to offload, so the spread must compensate more.
+\item An order resting at a price fills when the market moves through it, which means the price is moving against the side you took.
+\end{enumerate}
+\end{example}

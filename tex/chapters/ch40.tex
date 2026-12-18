@@ -1,0 +1,126 @@
+\chapter{Broker and Data Options for Canadians, and What Is Free}
+
+\begin{idea}[The one idea of this chapter]
+The scope of this book's bot is options on US-listed stocks and ETFs, one decision an hour, paper trading first, at no cost, and the user lives in Canada. That combination narrows the choices, and the facts change quickly. This chapter sets out what I could confirm about three candidate paths, what I could not, and the questions to settle by reading the broker's current documentation or asking its support before committing. I make no recommendation of a broker. A choice here is yours.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A dockhand with a telephone line the captain's clerk can use & A broker API & \S\ref{sec:api}\\
+A practice harbour with pretend cargo & A paper account & \S\ref{sec:api}\\
+A price board that is 15 minutes old & Delayed market data & \S\ref{sec:data}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What the bot needs from a broker}
+\label{sec:api}
+
+\begin{enumerate}
+\item An \term{API} (application programming interface: a documented way for a program to talk to the broker) that can read option chains and quotes, and place, modify and cancel \emph{multi-leg} orders.
+\item A \term{paper account} with the same API, so the identical bot code runs with fake money.
+\item Availability to a Canadian resident, in the account types you can use (Chapter~5).
+\item Permission to trade defined-risk option spreads in that account type, and rules on automated trading.
+\item Reasonable data: real-time or delayed, and how much history.
+\item Cost: free for the research phase, as the scope requires.
+\end{enumerate}
+
+\section{Three candidates, and what I could confirm}
+
+\subsection{Interactive Brokers (IBKR)}
+
+IBKR's documentation says paper accounts have no market-data subscriptions of their own: a paper user either shares the live account's subscriptions or gets delayed data, which is 15 minutes for US stocks and US options when no subscription applies, and real-time data requires a funded, approved live account. Through the API, market data requires a paid subscription unless you request delayed data \cite{ibkrpaper}. For a bot that decides once an hour, 15-minute delayed quotes are a serious limitation for \emph{placing} orders (you would price off stale quotes), though acceptable for early development. I found only IBKR's global pages, not those specific to its Canadian entity, so the Canadian terms, account types and fees need checking.
+
+\subsection{Alpaca}
+
+Alpaca's documentation states that options trading is available on paper accounts and that the free Basic data plan uses an \emph{indicative} options feed, not the OPRA consolidated feed, with real OPRA data on a paid tier. A support post suggests the indicative feed's values are derived from real data but not identical to it \cite{alpacadocs}. Indicative prices are not the prices you could trade at, which matters for a bot that depends on bid and ask (Chapter~36). I could not confirm whether Canadian residents may open a live brokerage account. Paper trading may have different eligibility, and that is a question for Alpaca.
+
+\subsection{Questrade}
+
+Questrade's API documentation lists an orders endpoint, option security types and multi-leg strategy types, and describes a free practice account with virtual cash. One page says that partner developers can use the API to place trades, and the API access agreement says orders submitted by API are not vetted before Questrade receives them and may be rejected \cite{questradeapi}. I could not confirm whether an individual can place options orders through the API, or whether this works on the practice account. Read the current documentation and ask support.
+
+\begin{center}
+\small
+\begin{tabular}{p{2.6cm}p{3.6cm}p{3.6cm}p{3.6cm}}
+\toprule
+ & IBKR & Alpaca & Questrade\\
+\midrule
+Paper account & Yes (documented) & Yes, options on paper & Practice account (virtual cash)\\
+Options via API & Yes (TWS API) & Yes (documented) & Endpoints exist; individual access unconfirmed\\
+Free data & Delayed (15 min) & Indicative feed & Not confirmed\\
+Open to Canadians & Check Canadian entity & Unconfirmed & Yes (Canadian broker)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Market data}
+\label{sec:data}
+
+A free option-quote feed that is both real-time and complete is rare. The consequences:
+\begin{itemize}
+\item \textbf{Delayed data is acceptable for research and for paper-trading the machinery,} but any backtest or paper result priced off delayed quotes is not comparable with live trading.
+\item \textbf{Indicative feeds are not tradable quotes.} Use them to test plumbing, not to estimate costs.
+\item \textbf{Free data licences limit use.} Check redistribution and automation rules (Chapter~33).
+\item \textbf{Record your own snapshots} from whichever feed you use, from day one.
+\end{itemize}
+
+An honest approach: develop and test the machinery on the free feed, and treat evidence about profitability as unavailable until you have real bid and ask data, which may cost money. The scope says everything is free. That constraint may be incompatible with credible evidence about options profitability, and you should decide then whether to relax it.
+
+\section{Account types and taxes}
+
+Chapter~5 covered the issues: whether options spreads are permitted in a TFSA or other registered account at your broker, the risk that frequent trading is treated as business income by the CRA, currency conversion on USD-priced options, and US withholding on dividends. I could not confirm these from tax-authority text. Ask the broker which strategies the account allows, and seek tax advice before any live trading. Paper trading has no tax effect.
+
+\section{Questions to settle before choosing}
+
+\begin{enumerate}
+\item Can I open the account, paper and later live, as a Canadian resident, and in which registered or taxable account?
+\item Does the API allow multi-leg option orders, and do they work on the paper account?
+\item What data comes with the paper account, with what delay, and what does real-time cost?
+\item What does the paper account's fill model do (mid-price, last, bid-ask)? Does it model partial fills?
+\item What are the commissions and fees, in CAD and USD?
+\item What are the API rate limits and its rules on automated trading?
+\item How does the API authenticate, and how are the keys kept safe (Chapter~41)?
+\end{enumerate}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Isolate the broker behind one interface} (``get chain'', ``place combo'', ``get positions''), so changing brokers touches one module.
+\item \textbf{Develop on paper with the free data,} but mark every result as obtained on delayed or indicative data.
+\item \textbf{Do not pick a broker from this book.} Confirm the seven questions above on the current documentation.
+\item \textbf{Record real bid and ask snapshots} as soon as you have access to them.
+\item \textbf{Re-check facts every few months.} Brokers change terms.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item The bot needs an API with multi-leg options orders, a paper account, availability to Canadians and usable data.
+\item IBKR: paper accounts use shared or 15-minute delayed data. Alpaca: paper options and indicative free data, with Canadian availability unconfirmed. Questrade: API with option types, with individual order access unconfirmed.
+\item Free data is delayed or indicative, so profitability evidence needs better data.
+\item Put the broker behind a single interface and re-check facts regularly.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Why is 15-minute delayed data a problem for placing orders?
+\item What is the difference between an indicative feed and a consolidated one?
+\item Why put the broker behind one interface?
+\item Which of the seven questions affects your cost model most?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item The quotes are stale by up to 15 minutes, so limit prices may be far from the market, and fills do not reflect real conditions.
+\item An indicative feed is derived from the market data and is not a quote you can trade at. A consolidated feed carries the actual best bid and ask.
+\item Changing broker then changes one module, and the rest of the bot, including its tests, is untouched.
+\item The paper account's fill model (question 4) and the fees (question 5): both set how optimistic the paper results are.
+\end{enumerate}
+\end{example}

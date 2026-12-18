@@ -1,0 +1,134 @@
+\chapter{Statistics: Estimating, Testing and Fooling Yourself}
+
+\begin{idea}[The one idea of this chapter]
+You never see the true average return of a strategy. You see a short sample of it, and a sample is noisy. Statistics tells you how noisy, and so how much evidence a backtest really contains. The most important lesson is uncomfortable: if you try many ideas and keep the best, you will always find something that looks great and is pure luck.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{4.0cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Measuring a few weeks of tides to judge the climate & Estimating from a sample & \S\ref{sec:est}\\
+Checking whether a pattern is bigger than chance & A hypothesis test & \S\ref{sec:test}\\
+Searching a hundred weather charts until one shows a pattern & Data mining, p-hacking & \S\ref{sec:hack}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Estimating from a sample}
+\label{sec:est}
+
+The \term{population} is everything you would like to know about, such as all future hourly returns of a strategy. A \term{sample} is the part you have observed. An \term{estimator} is a rule that computes a number from the sample to guess a population quantity. The \term{sample mean} \(\bar x=\frac1n\sum x_i\) estimates the true mean \(\mu\), and the \term{sample standard deviation} \(s\) estimates \(\sigma\).
+
+Because the sample is random, \(\bar x\) is random too. How far might it be from \(\mu\)? If observations are independent with standard deviation \(\sigma\), the typical error of the sample mean is the \term{standard error}:
+\[
+\mathrm{SE}(\bar x)=\frac{\sigma}{\sqrt n}.
+\]
+More data helps, but slowly: to halve the error you need four times as many observations.
+
+\begin{defn}[Definition: confidence interval]
+An approximate 95\% \term{confidence interval} for the mean is \(\bar x\pm1.96\,\mathrm{SE}\). Over many repeated samples, about 95\% of such intervals would contain the true mean. It is a statement about the procedure, not a 95\% chance that this one interval is right.
+\end{defn}
+
+\begin{example}[Two years of daily returns]
+A strategy has an average daily return of \(0.04\%\) and a daily standard deviation of \(1\%\), over \(n=504\) days. The standard error is \(1\%/\sqrt{504}=0.0445\%\). The 95\% interval is \(0.04\%\pm1.96\times0.0445\%=\) from \(-0.047\%\) to \(+0.127\%\) a day. It includes zero. Two years of a strategy that averaged \(10\%\) a year (\(0.04\%\times252\)) is not enough to rule out that it has no edge at all.
+\end{example}
+
+\section{Testing a hypothesis}
+\label{sec:test}
+
+To decide whether an average is real, ask: ``if the true average were zero, how surprising would my result be?'' That is a \term{hypothesis test}.
+
+\begin{defn}[Definitions: null hypothesis, t-statistic, p-value]
+The \term{null hypothesis} is the dull claim to be beaten, usually ``the true mean is zero''. The \term{t-statistic} is the result measured in standard errors: \(t=\bar x/\mathrm{SE}\). The \term{p-value} is the probability, assuming the null is true, of seeing a result at least this extreme. A small p-value says the data are hard to explain by luck alone.
+\end{defn}
+
+\begin{example}[The test for the same strategy]
+\(t=0.04/0.0445=0.90\). For a two-sided test, the p-value is about \(2\times0.184=0.37\): a 37\% chance of seeing a result this good from a strategy with no edge. By convention, people call a result ``significant'' when \(p<0.05\), which needs \(|t|>1.96\), roughly 2.
+\end{example}
+
+There are two ways to be wrong. A \term{false positive} (Type I error) calls a useless strategy good. A \term{false negative} (Type II error) throws away a good one. The 5\% threshold limits only the first, for a single test.
+
+\subsection{How long to wait for proof}
+
+There is a neat link to the Sharpe ratio (Chapter~6). With \(Y\) years of data, the t-statistic of a strategy with true annual Sharpe ratio \(S\) is about
+\[
+t\approx S\sqrt{Y}\qquad\Longrightarrow\qquad Y\approx\Bigl(\frac{t}{S}\Bigr)^2 .
+\]
+To reach \(t=2\): a Sharpe ratio of 1 needs about 4 years, a Sharpe ratio of 0.5 needs \((2/0.5)^2=16\) years, and a Sharpe ratio of 0.25 needs 64 years. Realistic strategies have modest Sharpe ratios, so a short backtest can almost never prove an edge by itself.
+
+\begin{careful}[Hourly data is not more independent data]
+A year has 252 days but about 1{,}764 hourly bars. The bars are not 1{,}764 independent facts: neighbouring bars share the same market conditions, and volatility comes in streaks (Chapter~9). The sample size that matters is closer to the number of independent decisions or independent market regimes, not the number of rows in the spreadsheet.
+\end{careful}
+
+\section{Fooling yourself with many tries}
+\label{sec:hack}
+
+Take the 5\% threshold and try it on 20 strategies that are all pure noise. The chance that none passes is \(0.95^{20}=0.36\), so the chance that \emph{at least one} passes is \(1-0.36=64\%\). With 100 tries, the chance of at least one false winner is \(1-0.95^{100}=99.4\%\).
+
+\begin{defn}[Definitions: p-hacking, multiple testing]
+\term{Multiple testing} is running many tests on the same data. \term{P-hacking} (or data mining) is trying many variations and reporting only the one that looks best, whether on purpose or by accident. Changing a parameter, an indicator, a stock or a time window counts as another test.
+\end{defn}
+
+Figure~\ref{fig:bestofn} shows the damage in a simulation. Every strategy there is random noise with a true Sharpe ratio of exactly zero. Yet the best of 100 of them typically shows an annualized Sharpe ratio of about 1.1 over five years, a figure that would look excellent in a backtest.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch08_bestofn.pdf}
+\caption{Simulated: the best Sharpe ratio found among \(N\) strategies whose true Sharpe ratio is zero, over five years of daily data (300 repetitions per point). The more you try, the better the winner looks, though none has any edge.}
+\label{fig:bestofn}
+\end{figure}
+
+\subsection{Corrections}
+
+\begin{itemize}
+\item \textbf{Bonferroni correction.} If you run \(m\) tests, require \(p<0.05/m\) for each. It is simple and conservative.
+\item \textbf{Higher bar for t-statistics.} Harvey, Liu and Zhu examined hundreds of published return predictors. They argued that because so many have been tried, a new one should need a t-statistic above about 3.0, not 2.0, and that most claimed findings in financial economics are probably false \cite{harveyliuzhu2016}. The same worry applies across medicine and other fields \cite{ioannidis2005}.
+\item \textbf{Keep untouched data.} Decide the strategy using one part of the data and test it \emph{once} on a part you never used (Chapters~35 and~37).
+\item \textbf{Count your tries.} Keep a log of every variant tested, so you know what \(m\) really is.
+\end{itemize}
+
+\begin{idea}[In the Harbour]
+If you study a hundred weather charts looking for a pattern, you will find one: ``it rains the day after a Tuesday full moon.'' It means nothing. The test is whether the pattern also holds in next year's weather, which you did not look at.
+\end{idea}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Report uncertainty, not just averages.} Every backtest result should come with a standard error or an interval.
+\item \textbf{Log every experiment.} The number of variants tried is an input to deciding whether a result is real.
+\item \textbf{Demand a higher bar when you searched.} After many tries, a t-statistic of 2 means little. Use about 3 as a rule of thumb and a proper correction in Chapter~35.
+\item \textbf{Hold back test data.} Do not touch it until the strategy is fixed.
+\item \textbf{Expect to need years of data.} Plan to prove a modest edge with paper trading over a long period, or admit it cannot be proven yet.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item The standard error of a mean is \(\sigma/\sqrt n\). A 95\% confidence interval is about \(\bar x\pm1.96\,\mathrm{SE}\).
+\item A t-statistic counts standard errors from zero. \(|t|>2\) is the usual bar for one test.
+\item With a true Sharpe ratio \(S\), reaching \(t=2\) takes about \((2/S)^2\) years.
+\item Trying many strategies makes a lucky winner almost certain. Count your tries and raise the bar.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A strategy has a mean daily return of \(0.08\%\) and a standard deviation of \(1.2\%\) over 400 days. Find the standard error and the t-statistic.
+\item How many years of data does a strategy with Sharpe ratio 0.8 need to reach \(t=2\)?
+\item You test 30 independent strategies at the 5\% level and all are noise. What is the chance at least one looks significant?
+\item With the same 30 tests, what threshold does Bonferroni suggest for each p-value?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(\mathrm{SE}=1.2/\sqrt{400}=0.06\%\); \(t=0.08/0.06=1.33\), not significant.
+\item \((2/0.8)^2=6.25\) years.
+\item \(1-0.95^{30}=1-0.215=78.5\%\).
+\item \(0.05/30=0.00167\).
+\end{enumerate}
+\end{example}

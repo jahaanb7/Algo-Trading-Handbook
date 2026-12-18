@@ -1,0 +1,135 @@
+\chapter{Risk of Ruin and Kill Switches}
+
+\begin{idea}[The one idea of this chapter]
+A strategy can have an edge and still end at zero. Ruin is permanent, because an account that hits zero cannot recover, so the first job of the bot is to stay in the game. This chapter puts numbers on the chance of ruin, then turns them into hard rules: loss limits, drawdown halts and a kill switch that stops the bot when something looks wrong. Software failures can ruin an account as quickly as bad bets.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Savings running out so there is no boat to sail & Ruin & \S\ref{sec:ruin}\\
+A fixed limit on how much a day's trips may lose & A daily loss limit & \S\ref{sec:limits}\\
+The harbour master's bell that closes the hall & A kill switch & \S\ref{sec:kill}\\
+A crew sent out by mistake with the wrong orders & A software error, a runaway order loop & \S\ref{sec:knight}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The chance of ruin}
+\label{sec:ruin}
+
+\begin{defn}[Definition: risk of ruin]
+The \term{risk of ruin} is the probability that the account falls to a level at which you can no longer continue, either zero, or a chosen floor such as a 50\% drawdown.
+\end{defn}
+
+The classic case is the \term{gambler's ruin}. You bet a fixed one unit each time, win with probability \(p\) and lose with probability \(q=1-p\), starting with \(N\) units. If \(p>q\), the probability of \emph{ever} reaching zero is \((q/p)^N\) \cite{feller1968}.
+
+\begin{example}[Gambler's ruin with an edge]
+\(p=0.55\), so \(q/p=0.45/0.55=0.818\). With \(N=5\) units: \(0.818^5=36.7\%\). \(N=10\): 13.4\%. \(N=20\): 1.8\%. Even with a 55\% edge, a thin cushion of five bets has a better than one in three chance of eventually going bust. The more units you have per bet, the smaller the risk. Betting small relative to the account is the defence.
+\end{example}
+
+\subsection{Ruin defined as a drawdown}
+
+Betting a fraction of the account (Chapter~21) never reaches exactly zero, so we define ruin as a large drawdown, say 50\%, after which a bot would be shut down or the owner would stop. Figure~\ref{fig:ruin} simulates 4{,}000 accounts at each size, with the 55\% even-money bet of Chapter~21 (full Kelly is 10\%), over 500 bets.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figs/ch24_ruin.pdf}
+\caption{\emph{Simulation, not market data.} Share of 4{,}000 simulated accounts that suffer a 50\% drawdown at some point in 500 bets of a 55\% even-money game, against the fraction of the account bet each time. Full Kelly is 10\%.}
+\label{fig:ruin}
+\end{figure}
+
+The pattern: at 1--2\% of the account per bet almost no account has a 50\% drawdown. At 3\% about one in ten, at 5\% (half Kelly) about six in ten, and at 10\% (full Kelly) and above, essentially every account does. Full Kelly maximizes growth \emph{if you can sit through} a halving of the account along the way. Most people and most bots should not.
+
+\section{Limits that act automatically}
+\label{sec:limits}
+
+Rules written in advance beat decisions made in a loss. Typical limits for a first bot, as \emph{starting points to be tested in paper trading}, not derived values:
+
+\begin{center}
+\small
+\begin{tabular}{p{4.2cm}p{5.4cm}p{4.1cm}}
+\toprule
+Limit & What it does & Example setting\\
+\midrule
+Risk per trade & Maximum loss of any single position (Chapter~21) & 0.5--2\% of account\\
+Total open risk & Sum of maximum losses of all open positions & 5--10\% of account\\
+Daily loss limit & Stop opening new trades for the day after this loss & 2--3\% of account\\
+Drawdown halt & Stop trading and require a human review & 10--15\% from peak\\
+Position count, size & Maximum contracts per order, per underlying & Fixed small numbers\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The drawdown halt matters most. If the strategy has an edge, a drawdown limit costs little. If the edge has disappeared or was never there, it caps the damage. Section~\ref{sec:ruin} shows that without it, oversized accounts reach 50\% drawdowns almost surely.
+
+\section{The kill switch}
+\label{sec:kill}
+
+\begin{defn}[Definition: kill switch]
+A \term{kill switch} is a control that immediately stops the bot from sending new orders and, depending on its design, cancels open orders and flattens or hedges open positions. It can be triggered by a person, or automatically by a rule.
+\end{defn}
+
+Triggers an automated kill switch should watch:
+\begin{itemize}
+\item \textbf{Loss triggers:} the daily loss limit or the drawdown halt is hit.
+\item \textbf{Rate triggers:} more orders per minute than the strategy could ever need, or an order count above a fixed daily maximum. A loop that sends orders at machine speed is the typical failure.
+\item \textbf{Size triggers:} any order above a maximum number of contracts or maximum dollar value (a \term{fat-finger check}).
+\item \textbf{Price triggers:} an order priced far from the current quote, or a quote that jumps implausibly.
+\item \textbf{Data triggers:} stale or missing market data, a clock mismatch, or a negative or zero price.
+\item \textbf{State triggers:} the bot's positions disagree with the broker's (Chapter~39), or a position appears that the bot did not open.
+\item \textbf{Heartbeat:} the monitor stops hearing from the trading process.
+\end{itemize}
+
+Two design points. The kill switch must live \emph{outside} the code that places orders, so a bug in the strategy cannot disable it. And it must fail safe: if the monitor itself cannot reach the broker, the default is to stop, not to carry on.
+
+\section{When software is the risk: Knight Capital}
+\label{sec:knight}
+
+On 1 August 2012 the market-maker Knight Capital Group deployed new code to its order-routing system. According to the SEC's findings as reported, the new code was deployed incorrectly in an automated equity router that also contained a function made defective by an older code change, and in the first 45 minutes after the market opened the system sent more than four million orders into the market while working on only 212 customer orders. Summaries of the SEC order put the resulting loss above \$460 million, and the SEC later settled with the firm for a \$12 million penalty for violating the market access rule \cite{secknight2013}. The SEC found, among other things, inadequate controls around deploying and testing the code.
+
+The lesson for a small bot is the same at a small scale: no strategy edge protects against a bug. Rate and size limits, a kill switch that is independent of the order loop, testing before deployment, and a reconciliation of positions all exist for this day. I read press and law-firm summaries of the order for this passage and not its full text, so check the order itself before relying on the details (Chapter~38 returns to this case).
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Define ruin before you trade.} Pick a drawdown, such as 25\%, that ends live trading until a human reviews it.
+\item \textbf{Simulate ruin for each strategy.} Use the strategy's trade results (with fat-tailed resampling, Chapter~35) and the chosen size. If the chance of hitting the ruin level is above a few percent, reduce the size.
+\item \textbf{Build the limits table in code,} with each limit tested.
+\item \textbf{Put the kill switch outside the strategy.} It reads broker data, not the bot's own state, and defaults to stopping.
+\item \textbf{Rehearse it.} Trigger every kill-switch condition in paper trading, and check that orders stop and the log explains why.
+\item \textbf{Restart by hand.} After a halt, the bot does not resume on its own.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Even a winning strategy can go broke when its bets are large relative to its cushion. For the gambler's ruin with \(p=0.55\), the ruin chance is \((q/p)^N\), which is 13\% for 10 units and 1.8\% for 20.
+\item With fractions of the account, ruin is a large drawdown. At full Kelly in simulation, essentially every account sees a 50\% drawdown.
+\item Fixed limits (per trade, total, daily, drawdown) turn risk rules into code.
+\item A kill switch must sit outside the order loop, watch losses, rates, sizes, prices, data and state, and default to stopping.
+\item Software failures can cost more than bad bets, as at Knight Capital.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item In a game with \(p=0.6\), you start with 8 units and bet 1 unit each time. Approximate the chance of ever hitting zero.
+\item A daily loss limit is 2\% of a \$15{,}000 account. At what dollar loss does the bot stop for the day?
+\item A bot suddenly sends 300 orders in a minute when it normally sends 3. Which kill-switch trigger applies?
+\item Why should the kill switch not be a function inside the strategy loop?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(q/p=0.4/0.6=0.667\); \(0.667^8=0.039\), about 3.9\%.
+\item \(0.02\times15{,}000=\$300\).
+\item The rate trigger (orders per minute).
+\item If the loop is stuck, crashes or has a bug, the kill switch inside it would be disabled by the same failure. The control has to run separately and read the broker's records.
+\end{enumerate}
+\end{example}

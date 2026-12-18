@@ -1,0 +1,155 @@
+\chapter{Linear Algebra and Optimization}
+
+\begin{idea}[The one idea of this chapter]
+A portfolio, a regression and a machine-learning model are all the same kind of object: a list of numbers (a vector) combined with a table of numbers (a matrix), tuned until some score is as good as it can be. This chapter gives the three tools you need for Parts~IV and~V: the covariance matrix (how assets move together), regression (finding a relationship), and gradient descent (tuning by walking downhill).
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{4.0cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Two boats that rise and fall with the same tide & Covariance and correlation & \S\ref{sec:cov}\\
+Drawing the best straight line through the day's catch records & Regression & \S\ref{sec:reg}\\
+Walking downhill in fog to find the harbour floor & Gradient descent & \S\ref{sec:gd}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Vectors and matrices in one page}
+
+A \term{vector} is a list of numbers, for example the weights of a portfolio \(w=(0.6,\,0.4)\). A \term{matrix} is a table of numbers. Two operations are all we need.
+\begin{itemize}
+\item The \term{dot product} of two vectors multiplies matching entries and adds: \((a_1,a_2)\cdot(b_1,b_2)=a_1b_1+a_2b_2\). For example the return of a portfolio is the dot product of its weights and the asset returns.
+\item The \term{matrix--vector product} \(Mv\) takes the dot product of each row of \(M\) with \(v\). The \term{transpose} \(M^{\top}\) flips rows and columns.
+\end{itemize}
+
+\section{Covariance and correlation}
+\label{sec:cov}
+
+Chapter~7 said that variances add only for independent quantities. When two assets move together, we need their joint behaviour.
+
+\begin{defn}[Definitions: covariance, correlation]
+The \term{covariance} of two returns is \(\mathrm{Cov}(X,Y)=E[(X-\mu_X)(Y-\mu_Y)]\). It is positive if they tend to be above their averages together. The \term{correlation} rescales it to lie between \(-1\) and \(1\):
+\[
+\rho=\frac{\mathrm{Cov}(X,Y)}{\sigma_X\sigma_Y}.
+\]
+\end{defn}
+
+For \(n\) assets, collect all the variances and covariances in the \term{covariance matrix} \(\Sigma\), with variances on the diagonal. If a portfolio holds weights \(w\), its variance is
+\[
+\sigma_p^2=w^{\top}\Sigma\,w .
+\]
+For two assets this expands to \(w_1^2\sigma_1^2+w_2^2\sigma_2^2+2w_1w_2\rho\,\sigma_1\sigma_2\).
+
+\begin{example}[Why diversification works]
+Asset 1 has \(\sigma_1=20\%\), asset 2 has \(\sigma_2=30\%\), and \(\rho=0.3\). Hold 60\% in asset 1 and 40\% in asset 2.
+\[
+\sigma_p^2=0.6^2(0.2)^2+0.4^2(0.3)^2+2(0.6)(0.4)(0.3)(0.2)(0.3)=0.0144+0.0144+0.00864=0.03744 .
+\]
+So \(\sigma_p=\sqrt{0.03744}=19.3\%\). The weighted average of the two volatilities is \(0.6(20)+0.4(30)=24\%\). The portfolio is less risky than that, because the two do not move in lockstep. If \(\rho=1\) the portfolio volatility would be exactly 24\%. Chapter~22 builds portfolio theory from this.
+\end{example}
+
+\begin{careful}[Correlation is unstable]
+Correlations measured in calm periods can jump toward 1 in a crash, exactly when you hoped diversification would help. Estimating a covariance matrix with many assets from limited data is also noisy (Chapter~8).
+\end{careful}
+
+\section{Regression}
+\label{sec:reg}
+
+\term{Regression} fits a line to data in order to describe or predict one quantity from another. In \term{simple linear regression} we model \(y=\alpha+\beta x+\varepsilon\), where \(\varepsilon\) is noise, and choose \(\alpha\) and \(\beta\) to minimize the sum of squared errors. This is \term{ordinary least squares (OLS)}. The solution is
+\[
+\hat\beta=\frac{\mathrm{Cov}(x,y)}{\mathrm{Var}(x)}=\frac{\sum(x_i-\bar x)(y_i-\bar y)}{\sum(x_i-\bar x)^2},\qquad \hat\alpha=\bar y-\hat\beta\,\bar x .
+\]
+With many predictors, write \(y=X\beta+\varepsilon\), with \(X\) a matrix of predictors, and the solution is \(\hat\beta=(X^{\top}X)^{-1}X^{\top}y\).
+
+\begin{example}[A four-point regression]
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\(x\) & 1 & 2 & 3 & 4\\
+\(y\) & 2 & 3 & 5 & 6\\
+\bottomrule
+\end{tabular}
+\end{center}
+\(\bar x=2.5\), \(\bar y=4\). \(\sum(x-\bar x)(y-\bar y)=(-1.5)(-2)+(-0.5)(-1)+(0.5)(1)+(1.5)(2)=7\). \(\sum(x-\bar x)^2=2.25+0.25+0.25+2.25=5\). So \(\hat\beta=7/5=1.4\) and \(\hat\alpha=4-1.4\times2.5=0.5\). The fitted line is \(\hat y=0.5+1.4x\). The share of variation explained, \(R^2=7^2/(5\times10)=0.98\) (where \(\sum(y-\bar y)^2=10\)).
+\end{example}
+
+In finance, regressing a stock's returns on the market's returns gives its \term{beta}: how much the stock moves when the market moves by 1\%. A beta of 1.3 means the stock typically moves 1.3\% for each 1\% in the market.
+
+\begin{careful}[A fit is not a forecast]
+\(R^2\) always rises when you add predictors, even useless ones. A model with as many parameters as data points fits the past perfectly and predicts nothing, which is called \term{overfitting}. Chapters~30 and~35 deal with this, using penalties on large coefficients and tests on data the model never saw. For a general introduction see Hastie, Tibshirani and Friedman \cite{hastie2009}.
+\end{careful}
+
+\section{Optimization and gradient descent}
+\label{sec:gd}
+
+Tuning a model usually means minimizing a \term{loss function} \(L(w)\), a score of how badly the model with parameters \(w\) fits. The \term{gradient} \(\nabla L(w)\) is the vector of slopes in each direction. It points uphill, so we step the other way.
+
+\begin{defn}[Definition: gradient descent]
+Start with a guess \(w_0\). Repeat \(w_{k+1}=w_k-\eta\,\nabla L(w_k)\), where \(\eta>0\) is the \term{step size} (or learning rate).
+\end{defn}
+
+\begin{example}[Walking downhill on \(L(w)=(w-3)^2\)]
+The gradient is \(2(w-3)\). Start at \(w_0=0\) with \(\eta=0.25\).
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Step & 0 & 1 & 2 & 3\\
+\midrule
+\(w\) & 0 & 1.5 & 2.25 & 2.625\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each step halves the distance to the minimum at \(w=3\). With a step size of \(\eta=1.1\) instead, \(w_1=0-1.1(2)(-3)=6.6\), \(w_2=6.6-1.1(2)(3.6)=-1.32\), and the distance grows every step, so the method diverges. A step that is too large overshoots.
+\end{example}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{figs/ch11_descent.pdf}
+\caption{Gradient descent on a bowl-shaped loss with two parameters (contours are lines of equal loss). A small step size (green) glides toward the minimum slowly but steadily. A larger one (orange) zigzags across the narrow valley. Too large a step would diverge.}
+\label{fig:descent}
+\end{figure}
+
+\subsection{When does descent find the best answer?}
+
+If the loss is \term{convex}, shaped like a single bowl, any local minimum is the global one, and gradient descent with a small enough step reaches it \cite{boydvandenberghe2004}. Least-squares regression is convex. Many richer models, such as neural networks, are not, so the answer depends on where you start, and the best-fitting parameters are not guaranteed to be found.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Use returns' covariance, not individual volatilities, for portfolio risk.} Portfolio variance is \(w^{\top}\Sigma w\), and the bot should compute it from its actual holdings.
+\item \textbf{Do not trust a correlation from one calm period.} Re-estimate it, and test risk limits with correlations pushed toward 1.
+\item \textbf{Prefer simple models with few parameters.} Each added parameter is another way to fit noise.
+\item \textbf{Fix the loss before you tune.} Decide what ``good'' means (for example after-cost profit) before an optimizer is allowed to chase it.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Portfolio return is a dot product of weights and returns. Portfolio variance is \(w^{\top}\Sigma w\), lower than the weighted volatilities when correlation is below 1.
+\item OLS regression finds \(\hat\beta=\mathrm{Cov}(x,y)/\mathrm{Var}(x)\). A stock's beta comes from regressing it on the market.
+\item More parameters always fit the past better and often predict the future worse.
+\item Gradient descent moves \(w\) against the gradient. The step size must be small enough, and convex losses have a single answer.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item With \(\sigma_1=\sigma_2=25\%\), equal weights and \(\rho=0\), what is the portfolio volatility? What if \(\rho=1\)?
+\item Regress \(y=(1,3,4)\) on \(x=(1,2,3)\). Find \(\hat\beta\) and \(\hat\alpha\).
+\item Run two steps of gradient descent on \(L(w)=(w-5)^2\) from \(w_0=0\) with \(\eta=0.1\).
+\item Why can a model with 50 parameters and 60 data points fit perfectly yet forecast badly?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(\rho=0\): variance \(=0.25(0.0625)+0.25(0.0625)=0.03125\), volatility \(17.7\%\). \(\rho=1\): \(25\%\).
+\item \(\bar x=2\), \(\bar y=8/3\). \(\sum(x-\bar x)(y-\bar y)=(-1)(1-2.667)+0+(1)(4-2.667)=1.667+1.333=3\). \(\sum(x-\bar x)^2=2\). \(\hat\beta=1.5\), \(\hat\alpha=2.667-1.5\times2=-0.333\).
+\item The gradient is \(2(w-5)\). \(w_1=0-0.1(-10)=1\). \(w_2=1-0.1(2)(-4)=1.8\).
+\item It has almost no spare data to tell signal from noise, so it memorizes the noise in the sample, which will not repeat.
+\end{enumerate}
+\end{example}

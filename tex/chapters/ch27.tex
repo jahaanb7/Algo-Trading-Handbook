@@ -1,0 +1,107 @@
+\chapter{Pairs Trading and Statistical Arbitrage}
+
+\begin{idea}[The one idea of this chapter]
+Instead of betting on whether one price goes up or down, bet on the \emph{gap} between two prices that normally move together. If two boats work the same waters, a large gap between their catches should close. A pairs trade holds one long and one short so that the market's overall moves largely cancel, leaving only the gap. The method is old and well known, and its profits have faded as more people use it.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Two boats working the same waters & A pair of related stocks & \S\ref{sec:pair}\\
+The gap between their daily catches & The spread & \S\ref{sec:pair}\\
+Two corks tied to the same drifting log by separate lines & Cointegration & \S\ref{sec:coint}\\
+Many boats compared against the whole fleet's average & Statistical arbitrage & \S\ref{sec:stat}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The pair and its spread}
+\label{sec:pair}
+
+Choose two stocks with a plausible economic link (two oil companies, two banks, an ETF and its largest holding). Each price wanders, but if the link is real, the difference between them should not wander far. Work with logarithms (Chapter~6), so that the gap is a percentage:
+\[
+\text{spread}_t=\ln P^{A}_t-\beta\,\ln P^{B}_t,
+\]
+where \(\beta\) is the \term{hedge ratio}, estimated by regressing \(\ln P^A\) on \(\ln P^B\) (Chapter~11). When the spread is unusually wide (a high z-score, Chapter~26), sell A and buy B. When it is unusually narrow, do the opposite. Close when it returns to normal.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch27_pairs.pdf}
+\caption{\emph{Simulation, not market data.} Left: two simulated prices that share a common driver, each starting at 100. They wander together but not identically. Right: their log spread in standard deviations, with the \(\pm2\) lines. The spread is mean-reverting even though neither price is.}
+\label{fig:pairs}
+\end{figure}
+
+\begin{example}[Setting up a trade]
+Stock A at \$50 and stock B at \$40. A regression on past data gives \(\beta=0.9\). Today the spread is 2.3 standard deviations above its mean. The rule: short A, long B. To be neutral, match the \emph{dollar} sizes after the hedge ratio: short \$10{,}000 of A and buy \(0.9\times\$10{,}000=\$9{,}000\) of B. If both fall 5\% in a market drop, the long loses \$450 and the short gains \$500, a net gain of \$50: the market move nearly cancels. The profit comes if the spread narrows.
+\end{example}
+
+\section{Cointegration}
+\label{sec:coint}
+
+Two prices can each be a random walk (non-stationary, Chapter~10) while a particular combination of them is stationary, meaning it keeps returning to a mean. Such series are \term{cointegrated}. Engle and Granger formalized the idea and a test for it \cite{englegranger1987}. This is stronger than correlation: two series can be highly correlated in their daily returns (about 0.39 in Figure~\ref{fig:pairs}) while their \emph{levels} drift apart without limit. Pairs trading needs the levels to be tied together.
+
+\section{What the evidence says}
+
+Gatev, Goetzmann and Rouwenhorst tested a simple rule on US stocks: match stocks whose prices moved closely together during a formation period, then trade them when the gap widens during the following months \cite{gatev2006}. The strategy earned positive returns in their sample. Later work found the profits shrinking. Do and Faff concluded that profits from simple pairs trading had declined, and attributed much of the decline to rising arbitrage risk, meaning that the gap can widen further before it closes \cite{dofaff2010}. A rule that is public, simple and decades old should be assumed to be crowded.
+
+\section{Statistical arbitrage}
+\label{sec:stat}
+
+\term{Statistical arbitrage} generalizes pairs to many stocks. Avellaneda and Lee describe a version in which each stock's return is split into a common part, explained by market and sector factors (or ETFs), and a residual. The residual is modelled as mean-reverting, and the strategy trades stocks whose residual is stretched, holding many such positions so that the common factors cancel \cite{avellanedalee2010}. The word \emph{arbitrage} is misleading: nothing is risk-free. The positions are small bets on many weak, noisy signals, so success depends on low costs, careful risk control, and enough diversification.
+
+\section{Risks}
+
+\begin{itemize}
+\item \textbf{The link breaks.} A merger, a scandal or a change of business turns a pair into two unrelated stocks. The spread then never returns, and the loss is open-ended unless you stop out.
+\item \textbf{Hedge ratio error.} A wrong \(\beta\) leaves a market exposure you did not intend.
+\item \textbf{Short-selling.} The short leg needs borrowed shares. Borrowing can be costly or recalled, and some accounts cannot short at all. Check what your account type allows before relying on any short position.
+\item \textbf{Costs.} Two legs pay two spreads in and two out (Chapter~36).
+\item \textbf{Crowding.} When many traders hold the same pairs, forced selling can widen gaps just when you hold them.
+\end{itemize}
+
+\section{With options}
+
+A bot limited to defined risk cannot simply short a stock. It can build the short leg with a bear put spread or a bear call spread, and the long leg with a bull call spread (Chapter~17). That doubles the number of option legs, each with its own spread costs and decay, so the expected gap-closing must exceed these costs by a wide margin. For most small accounts, this is a reason to treat pairs trading as an idea to understand, not a first strategy.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Require an economic reason for each pair,} not only a statistical match. Searching thousands of pairs finds spurious ones (Chapter~35).
+\item \textbf{Test cointegration and re-estimate} the hedge ratio on a rolling basis, and drop pairs that fail.
+\item \textbf{Stop out if the spread goes far beyond its historical range.} The link may be broken.
+\item \textbf{Net all costs,} including borrowing and four option or stock spreads per round trip.
+\item \textbf{Treat the strategy as crowded} and demand evidence from recent years, not only from the original papers.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A pairs trade bets on the gap between two related prices, with one long and one short leg that largely cancel market moves.
+\item The spread is \(\ln P^A-\beta\ln P^B\), traded with a z-score rule. Cointegration is what makes the spread mean-reverting.
+\item Profits from simple pairs trading have declined in the literature, partly from arbitrage risk.
+\item Statistical arbitrage extends the idea to many stocks and relies on residuals from common factors.
+\item The risks are a broken link, hedge errors, shorting limits, costs and crowding.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item With \(\beta=0.8\), you short \$5{,}000 of A. How much of B do you buy for a dollar-matched hedge?
+\item Two stocks have a daily return correlation of 0.9. Does it follow that they are cointegrated?
+\item A pair's spread z-score reaches \(-6\) and keeps falling. What should the rule do?
+\item Why are two legs more expensive than one?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(0.8\times5{,}000=\$4{,}000\) of B.
+\item No. High return correlation does not guarantee that the price levels stay tied together.
+\item Stop out. A \(-6\) means the model is probably wrong.
+\item Each leg crosses a bid-ask spread on entry and exit, so costs double.
+\end{enumerate}
+\end{example}

@@ -1,0 +1,224 @@
+\chapter{Who Is in the Market}
+
+\begin{idea}[The one idea of this chapter]
+Between your screen and the exchange there is a chain of firms, and each does one job: a broker carries your order, a market maker stands ready to take the other side, a clearing house guarantees the trade, and a depository records who owns what. Knowing the chain tells your bot who it depends on, who it is trading against, and what can fail.
+\end{idea}
+
+\section{New in the Harbour}
+
+Chapter~2 built the fish hall: the chalkboard, the dockhand who carries orders, and the fishmonger who chalks up two prices. This chapter gives each of those a proper name and adds the people who stand behind the hall. The new rows are below. (The full table, with every row so far, is at the start of Chapter~2.)
+
+\begin{center}
+\small
+\begin{tabular}{p{4.2cm}p{5.4cm}p{4.2cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The dockhand & A broker & \S\ref{sec:broker}\\
+The fishmonger at the door & A market maker & \S\ref{sec:mm}\\
+The clerk who holds both the money and the crates & A clearing house & \S\ref{sec:clearing}\\
+The warehouse ledger of who owns which crates & A depository (custodian) & \S\ref{sec:clearing}\\
+The cannery buying by the truckload & An institution & \S\ref{sec:others}\\
+A family buying one crate for dinner & A retail trader & \S\ref{sec:others}\\
+The flood fund, in case a dockhand goes bust & Investor-protection fund & \S\ref{sec:broker}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The path of one order}
+\label{sec:path}
+
+Suppose your bot decides to buy 100 shares. Figure~\ref{fig:path} follows the order from the bot to the final record of ownership.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch03_order_path.pdf}
+\caption{The path of one order. The first three steps take seconds. The last two, clearing and settlement, finish by the next business day for stocks. Boxes are schematic.}
+\label{fig:path}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Your bot} sends an instruction to the broker, through a connection the broker provides (usually called an API, a way for one program to talk to another).
+\item \textbf{The broker} checks that you have the money and permission, then \emph{routes} the order: it chooses where to send it.
+\item \textbf{The venue} is either an exchange (the fish hall) or a market maker that trades with the broker's customers directly. Either way, the trade happens here.
+\item \textbf{The clearing house} steps into the trade and guarantees it (Section~\ref{sec:clearing}).
+\item \textbf{The depository} updates the record of who now owns the shares, and the money moves. This is \term{settlement}.
+\end{enumerate}
+
+\begin{defn}[Definitions: execution, clearing, settlement]
+\term{Execution} is the moment two orders match and a trade exists. \term{Clearing} is the process of working out who owes what and guaranteeing it will be paid. \term{Settlement} is the final exchange of the asset for the money. Execution takes seconds. Settlement for US stocks takes one business day, a rule called \term{T+1} (``trade date plus one business day''), in force since 28 May 2024 \cite{sect1}.
+\end{defn}
+
+\section{Brokers: the dockhand}
+\label{sec:broker}
+
+You cannot walk into the fish hall yourself. Only members can, so you hire a member to act for you. That member is a \term{broker}: a regulated firm that holds your account, takes your orders, and sends them to the market.
+
+\begin{defn}[Definitions: broker, custody, margin]
+A \term{broker} (or \term{broker-dealer} in the United States) takes your orders and sends them to be executed. \term{Custody} means holding your cash and assets safely in an account in your name. \term{Margin} is money you borrow from the broker, or collateral you must set aside, so that you can take positions larger than your cash. Margin for options is explained in Part~III.
+\end{defn}
+
+A broker does four jobs.
+\begin{itemize}
+\item \textbf{Access.} It connects you to the exchanges.
+\item \textbf{Custody.} It holds your assets and keeps your balances.
+\item \textbf{Credit and risk checks.} It lends margin, and it will refuse orders you cannot afford or are not approved for. Brokers give each customer an \emph{options approval level}, and which strategies you may trade depends on that level, which each broker sets for itself.
+\item \textbf{Paperwork.} It reports your trades, and for tax it produces the statements you file with.
+\end{itemize}
+
+\subsection{How a broker earns money, and why it matters to you}
+
+Many brokers advertise zero commission. They still earn money. Two sources matter for a bot.
+
+\begin{itemize}
+\item \textbf{Interest and fees}, on cash balances and margin loans, and per-contract fees on options.
+\item \textbf{Payment for order flow (PFOF).} Some brokers send customer orders to a market maker (often called a \term{wholesaler}), and the market maker pays the broker a small amount per share or contract. The SEC has flagged the conflict of interest in this: the broker is paid by the firm that trades against its customer \cite{crspfof}. US brokers must publish how they route orders (SEC Rule 606), and brokers must seek \term{best execution}, meaning the most favourable terms reasonably available. I found a trade-press claim that PFOF is prohibited on Canadian-listed securities but allowed on US-listed ones at Canadian brokers. I could not confirm it from CIRO or the securities regulators, so Chapter~40 must check it for the broker you pick.
+\end{itemize}
+
+\begin{careful}[``Free'' is not zero cost]
+If your orders are sold to a market maker, the cost shows up as a slightly worse fill, not a fee. For a bot, the way to know is to measure: log the bid, ask and your fill price on every trade, and compute the slippage against the mid-price as in Chapter~2. If fills are consistently poor, the broker's routing is part of the cost.
+\end{careful}
+
+\subsection{If the broker fails}
+
+Brokers can go bankrupt. In the United States, the \term{Securities Investor Protection Corporation (SIPC)} restores missing customer cash and securities up to \$500{,}000 per customer, of which at most \$250{,}000 may be cash. It does \emph{not} cover trading losses \cite{sipc}. Canada has a similar fund, the \term{Canadian Investor Protection Fund (CIPF)}, created alongside CIRO \cite{ciroformation}. I did not confirm CIPF's dollar limits or whether it covers US-listed options held at a Canadian broker, so check CIPF's own pages before opening a live account. In the Harbour, these funds are the flood fund: they repay you if the dockhand disappears with your crates, not if you bought crates that then lost value.
+
+\section{Market makers: the fishmonger}
+\label{sec:mm}
+
+Chapter~2 introduced the fishmonger who always chalks up two prices. A \term{market maker} is a firm that does exactly this: it continuously quotes a bid and an ask in a security and trades with whoever arrives. It earns the spread, and it takes on the risk of holding what it bought.
+
+\begin{idea}[Why you need them]
+Without market makers, you would have to wait for a buyer to show up at the very moment you wanted to sell. They give the market \term{liquidity}: the ability to trade quickly, in size, without moving the price much. You pay for it with the spread. For a stock with many market makers competing, the spread is a cent. For a thinly traded option, nobody is competing hard, and the spread is wide.
+\end{idea}
+
+\subsection{How a market maker makes money, and when it loses}
+
+A market maker who buys from you at the bid and sells to the next person at the ask keeps the spread. The danger is \term{adverse selection}, the same idea as in Chapter~2: some customers know more than the market maker does, and they trade just before the price moves.
+
+\begin{example}[The spread must pay for informed traders]
+A market maker quotes a bid of \$99.99 and an ask of \$100.01, so the mid-price is \$100.00 and the \term{half-spread} is \(s=\$0.01\). Suppose a fraction \(p\) of customers are informed, and after trading with an informed customer the price moves \(m=\$0.05\) against the market maker. (After an informed buy, the true price is \$100.05; the market maker sold at \$100.01, so it loses \(0.05-0.01=\$0.04\) relative to the new fair price.) The expected profit per share is
+\[
+(1-p)\,s \;-\; p\,(m-s).
+\]
+Expanding, this equals \(s - p\,m\). It is zero when \(p = s/m = 0.01/0.05 = 20\%\). If fewer than 1 customer in 5 is informed, the market maker profits. If more, it loses, so it must widen its spread. Try \(p=0.1\): the profit is \(0.01-0.005=\$0.005\) per share. Try \(p=0.3\): the profit is \(0.01-0.015=-\$0.005\) per share.
+\end{example}
+
+This simple formula explains the spreads in Chapter~2. A wide spread is the market maker's price for not knowing who it is facing. It also tells you something about your own bot: if your bot sends orders that are right more often than chance (informed orders), the market maker will lose to you and quote wider, and if your bot is wrong, you pay the full spread. Part~VI returns to this.
+
+\section{Clearing: the clerk who stands between}
+\label{sec:clearing}
+
+Chapter~2 said that after a match, a clearing step guarantees both sides keep their promises. Here is why it is needed.
+
+Say you sell 100 shares to a stranger at \$50. Nothing happens for a day, and in that day the price rises to \$60. If the seller now defaults (fails to deliver), you must buy the shares elsewhere at \$60 and lose \(10\times100=\$1{,}000\). The danger that the other side fails to pay is called \term{counterparty risk}. With thousands of strangers trading every second, nobody could check who is trustworthy.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch03_novation.pdf}
+\caption{Left: buyer and seller trust each other directly. Right: after clearing, each faces the clearing house instead. Schematic.}
+\label{fig:novation}
+\end{figure}
+
+The fix is a \term{clearing house}, also called a \term{central counterparty (CCP)}. Once a trade is matched, the clearing house replaces the single trade with two: it becomes the seller to the buyer, and the buyer to the seller. This swap is called \term{novation}. Now each of you holds a promise from the clearing house, whose finances are public and heavily regulated, instead of from a stranger (Figure~\ref{fig:novation}). In the Harbour, it is the clerk in the middle of the hall who holds the money and the crates, hands each side what it is owed, and keeps a deposit from everyone who deals.
+
+\begin{defn}[Definitions: novation, counterparty risk, collateral]
+\term{Novation} replaces one contract between two parties with two contracts, each between one party and the clearing house. \term{Counterparty risk} is the chance the other side of a trade fails to pay or deliver. \term{Collateral} (or margin) is the deposit a member must lodge with the clearing house so that, if it defaults, the deposit can cover the loss.
+\end{defn}
+
+\begin{example}[The default, with and without a clerk]
+You buy 100 shares at \$50 and the price rises to \$60 before delivery. The seller defaults.
+\begin{center}
+\begin{tabular}{lp{5.2cm}p{5.2cm}}
+\toprule
+ & Without a clearing house & With a clearing house\\
+\midrule
+Who fails & The seller & The seller\\
+Your outcome & You buy at \$60, losing \(10\times100=\$1{,}000\) & You still receive the shares; the clearing house uses the seller's collateral and its own backstops\\
+\bottomrule
+\end{tabular}
+\end{center}
+This is how the market lets strangers trade at all. It does not make failure impossible, it makes failure the clearing house's job.
+\end{example}
+
+\subsection{The two clearing houses your bot will touch}
+
+\begin{itemize}
+\item For US \textbf{stocks and ETFs}, the \term{National Securities Clearing Corporation (NSCC)}, part of DTCC, is the central counterparty. Its \term{Continuous Net Settlement (CNS)} system nets each member's buys and sells in a security into one daily position, which cuts the number of deliveries needed \cite{nscc}.
+\item For US \textbf{listed options}, the \term{Options Clearing Corporation (OCC)} is the clearing house. Its own description is that it becomes the buyer for every seller and the seller for every buyer \cite{occabout}. This matters for your bot because OCC is also the body that handles exercise and assignment (Chapter~19), and that sets the rules when a stock splits (Chapter~4).
+\end{itemize}
+
+\begin{careful}[Settlement is not instant]
+After a stock trade, the shares and cash move on the next business day (T+1). Sale proceeds may not be usable for a withdrawal until then, and some account types limit reuse of unsettled cash. Many brokers let you reuse the money for new trades in the meantime, but they set their own rules. Your bot should read the broker's \emph{buying power} figure, not compute its own from the last trade.
+\end{careful}
+
+\section{Everyone else}
+\label{sec:others}
+
+The rest of the market is the people who place orders. They differ in size, speed and purpose.
+
+\begin{center}
+\small
+\begin{tabular}{p{2.6cm}p{3.9cm}p{3.5cm}p{3.6cm}}
+\toprule
+Group & Harbour picture & Why they trade & Typical horizon\\
+\midrule
+Retail traders & Family buying one crate & Savings, income, speculation & Days to years\\
+Institutions (pension funds, mutual funds, insurers) & The cannery buying by the truckload & Invest other people's money; rebalance & Months to years\\
+Hedge funds and proprietary firms & Sharp traders hunting a price gap & Profit from a view or a pattern & Seconds to months\\
+High-frequency firms & Runners who read the chalkboard first & Tiny edges, huge volume, often as market makers & Microseconds to minutes\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+An \term{institution} is a firm that invests large pools of other people's money. An institution that wants to buy a million shares cannot send one order, because that would walk the book (Chapter~2) and raise the price against itself. So it splits the order into thousands of small ones over hours or days. That slow, forced buying is something other traders try to notice, and it is part of why prices drift when big players move.
+
+\subsection{Who is on the other side of your trade?}
+
+Every trade has two sides, and one of them is you. Before the bot places an order, the honest question is the one from Chapter~1: who is willing to take the other side, and why do they expect to do well?
+
+\begin{itemize}
+\item If the other side is a market maker, it is earning the spread and managing its risk. It is probably better informed about short-term order flow than you are.
+\item If it is an institution splitting a large order, it may not care about a few cents. That can be a source of edge, but only if you can recognize it from hourly data.
+\item If it is another retail trader, the evidence is not flattering to either side: one well-known study of US brokerage accounts found that households that traded most earned the least after costs \cite{barberodean2000}.
+\end{itemize}
+
+An hourly bot cannot out-race high-frequency firms, and it cannot out-research an institution with a team of analysts. Whatever it wins must come from somewhere else. Part~V looks at the realistic candidates.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{The broker is a dependency.} Choose it for API quality, order types, options approval, and protection, not for the headline commission (Chapter~40).
+\item \textbf{Log the quote at the moment of each order.} Record the bid, ask and your fill, so you can measure what the routing really costs.
+\item \textbf{Use the broker's buying power.} Do not compute available cash from your own records, because settlement and margin rules sit between your trade and your cash.
+\item \textbf{Assume a better-informed counterparty.} Size your expected edge net of the spread, and require it to be larger than the spread by a clear margin.
+\item \textbf{Know what happens if the broker fails.} Keep paper trading until you have checked the protection that applies to your account.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item An order travels from your bot to a broker, to a venue, to a clearing house, and finally to a depository. Execution takes seconds, and settlement for US stocks takes one business day.
+\item Brokers provide access, custody, credit and paperwork. ``Free'' trading is paid for in other ways, including payment for order flow.
+\item Market makers provide liquidity and earn the spread. The spread has to cover adverse selection: with half-spread \(s\) and a move \(m\), they break even when the informed fraction is \(p=s/m\).
+\item A clearing house replaces each trade with two trades against itself (novation), removing counterparty risk. NSCC clears US stocks, and OCC clears US listed options.
+\item Institutions, hedge funds, high-frequency firms and retail traders trade for different reasons. A bot must know who it expects to profit from.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A market maker quotes \$24.98 bid and \$25.02 ask. Find the spread, mid-price and half-spread. If informed traders move the price \$0.08 after trading, what fraction of informed customers makes the market maker break even?
+\item A buyer and a seller trade at \$30 for 200 shares. The seller defaults after the price rises to \$33. With no clearing house, what does the buyer lose?
+\item A broker has a customer with \$400{,}000 in securities and \$300{,}000 in cash at a failed US broker. What is the most SIPC would restore, if all is in one account?
+\item Why does an institution not buy a million shares with a single market order?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Spread \(=25.02-24.98=\$0.04\); mid \(=\$25.00\); half-spread \(s=\$0.02\). Break-even \(p=s/m=0.02/0.08=25\%\).
+\item \((33-30)\times200=\$600\).
+\item The limit is \$500{,}000 total, with at most \$250{,}000 for cash. The securities (\$400{,}000) and \$100{,}000 of the cash fit in the total, so the most it restores is \$500{,}000; the other \$200{,}000 of the cash is outside the cash cap. (Real SIPC coverage depends on how each account is held and on whether the assets are missing, so this is an illustration, not a claim about any firm.)
+\item A single huge market order would walk the book through many price levels and push the price against itself. Splitting it into small orders over time reduces that slippage.
+\end{enumerate}
+\end{example}

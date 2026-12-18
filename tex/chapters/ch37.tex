@@ -1,0 +1,139 @@
+\chapter{Walk-Forward Testing and Paper Trading: What Counts as Proof}
+
+\begin{idea}[The one idea of this chapter]
+Proof, for a trading bot, is a result on data the strategy has never seen, produced by the same code that will trade real money, in enough volume that luck cannot explain it. A single backtest is a hypothesis. Walk-forward testing and paper trading are the next two experiments, and each has a way of being fooled. This chapter sets out the stages a strategy must pass, with explicit criteria for moving forward and for stopping.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Practising on one season's weather, then sailing the next & Walk-forward testing & \S\ref{sec:wf}\\
+A sea trial with an empty hold & Paper trading & \S\ref{sec:paper}\\
+The first real, small cargo & Live trading at minimum size & \S\ref{sec:stages}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Walk-forward testing}
+\label{sec:wf}
+
+\begin{defn}[Definition: walk-forward testing]
+In \term{walk-forward testing} you fit (or choose parameters) on a window of past data, test on the period right after it, then slide both forward and repeat. The strategy is judged only on the stitched-together test periods, each of which was unseen when its parameters were chosen.
+\end{defn}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch37_walkforward.pdf}
+\caption{Walk-forward testing. Each round fits on a window (green) and tests on the next block (orange). The windows slide forward. A final holdout (dashed) is kept aside, untouched, until the end.}
+\label{fig:wf}
+\end{figure}
+
+Two variants: a \term{rolling} window (fixed length, forgetting old data) and an \term{anchored} (expanding) window that always starts at the beginning. Rolling adapts faster to changing markets, anchored uses more data. Purge labels that overlap the test block and leave an embargo gap (Chapter~30).
+
+Walk-forward testing is a fairer measure than a single in-sample fit, but it still has weaknesses.
+\begin{itemize}
+\item \textbf{It does not remove trial counting.} If you tried 50 strategies and walked each forward, the best one is still the best of 50 (Chapter~35).
+\item \textbf{Results are only as long as the data.} With three years of data and one-year windows, there are two test blocks.
+\item \textbf{Regimes may be missing.} A walk-forward that never sees a crisis says nothing about crises.
+\end{itemize}
+
+\section{How much evidence is enough?}
+
+With Lo's formula \cite{lo2002}, the t-statistic of an annualized Sharpe ratio estimated from \(n\) years of independent returns is about
+\[
+t\approx\frac{\mathrm{SR}\sqrt n}{\sqrt{1+\tfrac12\mathrm{SR}^2}}.
+\]
+
+\begin{example}[Years of evidence]
+A strategy with a true Sharpe ratio of 1.0 has \(t\approx\sqrt n/1.22\). To reach \(t=2\) (roughly the usual 5\% significance bar) you need \(n=(2\times1.22)^2\approx6\) years. For a true Sharpe of 0.5, \(t\approx0.5\sqrt n/1.06=0.47\sqrt n\), so reaching \(t=2\) takes about 18 years, and the stricter \(t=3\) proposed for strategies found by search (Chapter~35) takes about 40. Three years of live trading cannot tell a Sharpe of 1 from zero. Premium-selling returns are skewed and autocorrelated, which makes this worse.
+\end{example}
+
+Trade count helps in another way. A strategy making 500 independent trades gives more information about its win rate than one making 30. For a win rate \(\hat p\) from \(n\) independent trades, the standard error is \(\sqrt{\hat p(1-\hat p)/n}\): at \(\hat p=0.8\), it is 7.3 percentage points for \(n=30\) and 1.8 points for \(n=500\). Remember the break-even win rate of Chapter~36 is often within 2 to 4 points of the true rate.
+
+\section{Paper trading}
+\label{sec:paper}
+
+\begin{defn}[Definition: paper trading]
+\term{Paper trading} runs the real bot against live market data with a simulated account, so that orders are generated in real time but no money is at risk.
+\end{defn}
+
+It tests things a backtest cannot: the data feed, the timing, the order logic, restarts and error handling, and whether the bot does what you meant when real, messy data arrives. It is also the cleanest out-of-sample test you can get, since nobody can have tuned on the future.
+
+Its weakness is the fills. Broker paper accounts commonly fill orders at idealized prices that may not match what a real order would have received, and they do not model your order's effect on the market or queue position. Treat paper profits as an upper bound. I did not verify the fill rules of any particular broker's paper account, so check how yours works and, better, \textbf{simulate your own fills} from recorded bid and ask with the pessimistic model of Chapter~36. Compare the two.
+
+What to record in paper trading:
+\begin{itemize}
+\item every decision with its inputs and timestamps;
+\item the quote when the order was sent and when it filled (slippage);
+\item differences between the bot's own books and the broker's (Chapter~39);
+\item every error, restart, rejection and kill-switch event (Chapter~24);
+\item results compared with what the backtest would have produced on the same days. Re-run the backtest on the paper period: the two should agree closely. If they do not, find out why before trusting either.
+\end{itemize}
+
+\section{Stages and gates}
+\label{sec:stages}
+
+\begin{center}
+\small
+\begin{tabular}{p{2.2cm}p{4.6cm}p{6.8cm}}
+\toprule
+Stage & What you do & Gate to the next stage\\
+\midrule
+0. Research & Write the hypothesis and why the edge should exist & A written hypothesis, with the trial log started\\
+1. Backtest & Event-driven, quotes, pessimistic costs & Positive after costs; stable across nearby parameters; deflated Sharpe acceptable; crisis periods included\\
+2. Walk-forward and holdout & Rolling tests, then open the holdout once & Holdout result consistent with walk-forward, drawdown within limits\\
+3. Paper trading & Run live on real data, simulated account, for at least several months & Matches re-run backtest; no unhandled errors; kill switch rehearsed; results no better than expected\\
+4. Live, minimum size & Real money, the smallest size the rules allow & Tracking error against paper small; costs as modelled\\
+5. Scale up & Increase size in small steps & Only after a long, clean record at each size\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The durations, drawdown limits and thresholds are decisions for you to set in advance, in writing. I give no universal numbers because none exist. What matters is that the criteria exist \emph{before} the results.
+
+\subsection{Stop criteria}
+
+Write down the conditions that end the experiment before you start. For instance: a drawdown beyond the limit set in Chapter~24; live slippage worse than the model by a set margin; a win rate that falls more than a set number of standard errors below the backtest; or any unexplained discrepancy with the broker's records. A stop that you invent after losing money tends to be generous.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Use walk-forward tests with purging,} and keep a final holdout.
+\item \textbf{Write stage gates and stop criteria in the repository} before running each stage.
+\item \textbf{Run the backtest on the paper-trading period} and reconcile the differences.
+\item \textbf{Measure live slippage} and feed the measured values back into the cost model.
+\item \textbf{Go live only at the minimum size,} and increase it only after a long clean record.
+\item \textbf{Accept the maths of evidence:} a few months of results prove little. They can disprove a strategy quickly, and only years can support one.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Walk-forward testing fits on the past and tests on the next block, repeatedly. It reduces but does not remove selection effects.
+\item Proving a Sharpe ratio of 1 needs about 6 years of independent returns. Win rates need hundreds of trades.
+\item Paper trading tests the machinery and is a true out-of-sample test, but its fills flatter you.
+\item A staged path with written gates and stop criteria keeps decisions honest.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A win rate of 75\% comes from 100 independent trades. What is the standard error, and roughly what 95\% range does that give?
+\item For a true Sharpe of 2, how many years are needed to reach \(t=2\) using the formula? (\(\sqrt{1+\tfrac12\cdot4}=1.73\).)
+\item The paper-trading result is much better than the re-run backtest on the same days. Which is more likely wrong?
+\item Why write stop criteria before starting?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(\sqrt{0.75\times0.25/100}=4.3\) points, so roughly 75\% \(\pm\) 8.5 points (about 66\% to 84\%).
+\item \(t=2\sqrt n/1.73\ge2\) gives \(n\ge3\) years.
+\item The paper results: the paper account's fills or the bot's logging are probably flattering, or the backtest is missing something. Find the cause before trusting either.
+\item After a loss, the temptation is to relax the limits. Pre-set criteria cannot be argued with.
+\end{enumerate}
+\end{example}

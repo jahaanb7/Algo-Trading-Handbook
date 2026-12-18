@@ -1,0 +1,133 @@
+\chapter{Time Series: Memory in Prices}
+
+\begin{idea}[The one idea of this chapter]
+Market data arrive in order, and order matters. Two facts about that order shape everything in this book. First, the \emph{direction} of returns is very hard to predict from past returns. Second, the \emph{size} of returns is quite predictable: wild days cluster together, and calm days cluster together. That second fact is why volatility, and so the price of options, can be forecast better than prices can.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{4.0cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Does a high wave today predict a high wave tomorrow? & Autocorrelation & \S\ref{sec:acf}\\
+Storm seasons and calm seasons & Volatility clustering & \S\ref{sec:cluster}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Stationarity: does the past look like the future?}
+
+A \term{time series} is a list of numbers indexed by time, such as a stock's hourly closes. Statistics from one stretch of a series only help predict another stretch if the series behaves similarly across time.
+
+\begin{defn}[Definition: stationary]
+A series is (weakly) \term{stationary} if its mean and variance do not change over time, and the relation between two points depends only on how far apart they are, not on when they occur.
+\end{defn}
+
+\emph{Prices} are not stationary: a stock that costs \$20 today and \$400 in twenty years has no fixed mean. \emph{Returns} are much closer to stationary, with a roughly constant average and spread. That is one more reason the book works with returns (Chapter~6). Even returns are only approximately stationary, since market calm and panic change the spread through time.
+
+\begin{careful}[Spurious relationships]
+Two unrelated series that both wander upward, such as the price of one stock and the number of sunny days in a year, can look strongly related if you correlate their levels. Granger and Newbold showed that regressions between independent random walks often appear highly significant \cite{grangernewbold1974}. Always relate returns to returns, not prices to prices.
+\end{careful}
+
+\section{Autocorrelation: does yesterday predict today?}
+\label{sec:acf}
+
+\begin{defn}[Definition: autocorrelation]
+The \term{autocorrelation} at lag \(k\) is the correlation between the series and itself \(k\) steps earlier:
+\[
+\rho_k=\frac{\mathrm{Cov}(r_t,r_{t-k})}{\mathrm{Var}(r_t)}.
+\]
+It lies between \(-1\) and \(1\). A positive \(\rho_1\) means up moves tend to follow up moves (momentum). A negative \(\rho_1\) means they tend to be reversed.
+\end{defn}
+
+For a series of pure noise with \(n\) observations, the estimated \(\rho_k\) are scattered around zero with standard error about \(1/\sqrt n\), so about 95\% of them fall within \(\pm1.96/\sqrt n\). That gives a rule for the bar chart of autocorrelations (the \term{ACF}): a bar is meaningful only if it sticks out beyond the dashed lines in Figure~\ref{fig:clusters}.
+
+\begin{example}[Is a small autocorrelation real?]
+With \(n=400\) hourly returns, the band is \(\pm1.96/\sqrt{400}=\pm0.098\). An estimated \(\rho_1=0.05\) is well inside it, so it is indistinguishable from zero. An estimated \(\rho_1=0.15\) is outside, so it deserves attention (and a check that you did not try 20 other lags first, Chapter~8).
+\end{example}
+
+Studies across many markets find that return autocorrelations are usually insignificant, except at very short intraday horizons where trading mechanics matter \cite{cont2001}. That is consistent with the efficient-markets argument of Chapter~1: if yesterday's return reliably predicted today's, traders would act on it until the pattern vanished.
+
+\section{Volatility clustering}
+\label{sec:cluster}
+
+While returns are nearly uncorrelated, their \emph{sizes} are not. Large moves tend to follow large moves of either sign, and small follow small. The right panel of Figure~\ref{fig:clusters} shows it: the autocorrelation of squared returns (a measure of size) is clearly positive and decays slowly, even though the left panel, for the returns themselves, is flat. This pattern, called \term{volatility clustering}, is one of the best-documented facts about markets \cite{cont2001}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch09_clusters.pdf}
+\caption{Simulated returns from a GARCH(1,1) model (below). Top: calm and stormy stretches. Bottom left: autocorrelation of the returns, inside the dashed 95\% band, so no predictable direction. Bottom right: autocorrelation of squared returns, well outside the band, so the size of moves is predictable. Simulated data.}
+\label{fig:clusters}
+\end{figure}
+
+\subsection{A model of it: ARCH and GARCH}
+
+Engle proposed letting tomorrow's variance depend on today's surprise \cite{engle1982}, and Bollerslev extended it \cite{bollerslev1986}. The standard version, \term{GARCH(1,1)}, says
+\[
+\sigma_t^2=\omega+\alpha\,r_{t-1}^2+\beta\,\sigma_{t-1}^2 ,
+\]
+where \(\sigma_t^2\) is the variance forecast for period \(t\), \(r_{t-1}\) is the latest return, and \(\omega,\alpha,\beta\) are positive constants. In words: the new variance is a baseline, plus a reaction to the last move, plus a share of the previous forecast. If \(\alpha+\beta<1\), variance returns over time to a long-run level \(\omega/(1-\alpha-\beta)\).
+
+\begin{example}[One GARCH step]
+Take \(\omega=2\times10^{-6}\), \(\alpha=0.10\), \(\beta=0.88\). The long-run variance is \(2\times10^{-6}/(1-0.98)=10^{-4}\), a daily standard deviation of 1\%. Suppose yesterday's forecast was \(\sigma_{t-1}^2=10^{-4}\) and yesterday's return was \(-3\%\), so \(r_{t-1}^2=9\times10^{-4}\). Then
+\[
+\sigma_t^2=2\times10^{-6}+0.10(9\times10^{-4})+0.88(10^{-4})=2\times10^{-6}+9\times10^{-5}+8.8\times10^{-5}=1.8\times10^{-4},
+\]
+so \(\sigma_t=1.34\%\). One bad day raises tomorrow's expected volatility from 1\% to 1.34\%. The persistence \(\alpha+\beta=0.98\) means a shock's effect on variance fades by half in \(\ln0.5/\ln0.98\approx34\) days.
+\end{example}
+
+\begin{idea}[In the Harbour]
+Storm seasons and calm seasons. Knowing it is stormy today tells you little about whether the next wave will rise or fall, but a great deal about how big it will be. A fisherman cannot predict the direction, yet can decide how far out to go.
+\end{idea}
+
+\subsection{Why this matters for options}
+
+An option's price depends mainly on how large the underlying's moves will be (Chapters~14 to~16). Clustering means that recent volatility is a useful forecast of near-future volatility, which is the starting point for judging whether an option is cheap or dear. Because direction is hard to predict but size is not, much of the realistic edge in options lies in volatility rather than in guessing up or down.
+
+\section{Other patterns in the clock}
+
+\begin{itemize}
+\item \textbf{Intraday seasonality.} Volume and volatility are higher near the open and the close (Chapter~2). A model fitted to all hours together mixes different regimes.
+\item \textbf{Overnight gaps.} The move from close to open is a separate source of risk (Chapter~2), and is not like an hour of trading.
+\item \textbf{Calendar events.} Earnings reports, central-bank announcements and option-expiry days produce spikes you can know about in advance.
+\end{itemize}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Model returns, not prices.} Use stationary quantities, and tell your tests whether data are independent.
+\item \textbf{Forecast volatility, not direction.} Include a volatility estimate (for example an exponentially weighted average of squared returns, or a GARCH forecast) as a feature.
+\item \textbf{Scale the position to recent volatility.} A fixed dollar bet is a bigger risk in a stormy period. Chapter~21 builds on this.
+\item \textbf{Treat each hour of the day separately} when measuring volatility, and handle the overnight gap explicitly.
+\item \textbf{Keep an events calendar} and avoid or flag trades that span scheduled shocks.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Returns are close to stationary, prices are not. Relate returns to returns.
+\item Autocorrelation \(\rho_k\) measures memory. For returns it is usually negligible, and its standard error is about \(1/\sqrt n\).
+\item Volatility clusters: squared returns are positively autocorrelated for a long time.
+\item GARCH(1,1) captures this: \(\sigma_t^2=\omega+\alpha r_{t-1}^2+\beta\sigma_{t-1}^2\), with long-run variance \(\omega/(1-\alpha-\beta)\).
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item With \(n=900\) daily returns, what band must an autocorrelation exceed to be called significant at 95\%?
+\item With \(\omega=1\times10^{-6}\), \(\alpha=0.05\), \(\beta=0.93\), what is the long-run daily volatility?
+\item Using those values, forecast \(\sigma_t\) when \(\sigma_{t-1}^2=0.5\times10^{-4}\) and \(r_{t-1}=-2\%\).
+\item Why can volatility be forecast when direction cannot?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(\pm1.96/\sqrt{900}=\pm0.065\).
+\item Long-run variance \(=10^{-6}/(1-0.98)=5\times10^{-5}\), so \(\sigma=0.71\%\).
+\item \(\sigma_t^2=10^{-6}+0.05(4\times10^{-4})+0.93(0.5\times10^{-4})=10^{-6}+2\times10^{-5}+4.65\times10^{-5}=6.75\times10^{-5}\), so \(\sigma_t=0.82\%\).
+\item Because the \emph{size} of moves is positively autocorrelated (clustering) while the \emph{sign} of moves has almost no autocorrelation.
+\end{enumerate}
+\end{example}

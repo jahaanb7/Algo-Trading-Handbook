@@ -1,0 +1,114 @@
+\chapter{Overfitting, Multiple Testing and the Deflated Sharpe Ratio}
+
+\begin{idea}[The one idea of this chapter]
+If you try enough strategies, one of them will look wonderful by pure luck. A backtest result means little unless you also say how many things you tried to get it. This chapter shows how large the luck effect is, gives a formula that corrects for it (the deflated Sharpe ratio), and lists the habits that keep you honest. Most trading bots that fail were never real; they were the best of many lucky tries.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Tuning the boat to last season's weather exactly & Overfitting & \S\ref{sec:luck}\\
+Asking a hundred forecasters and crowning the one who got last month right & Multiple testing & \S\ref{sec:luck}\\
+Marking the best forecaster down for how many were asked & The deflated Sharpe ratio & \S\ref{sec:dsr}\\
+A sealed logbook opened once at the end & A holdout set & \S\ref{sec:habits}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The size of luck}
+\label{sec:luck}
+
+Recall the Sharpe ratio (Chapter~8): average excess return divided by volatility, annualized. With a short history, it is a noisy estimate. Lo showed the standard error of an annualized Sharpe ratio estimated from \(n\) years of independent returns is about \(\sqrt{(1+\tfrac12\mathrm{SR}^2)/n}\), and that returns with autocorrelation make it larger \cite{lo2002}. For a strategy with zero skill and three years of data the standard error is \(1/\sqrt3=0.58\).
+
+Now try \(N\) strategies, each with no skill, and report the best. White's reality check addressed exactly this problem of data snooping \cite{white2000}. The expected best Sharpe ratio among \(N\) independent zero-skill strategies, each with estimate noise \(\sigma\), is approximately
+\[
+E[\max]\approx\sigma\Big[(1-\gamma)\,\Phi^{-1}\!\big(1-\tfrac1N\big)+\gamma\,\Phi^{-1}\!\big(1-\tfrac1{Ne}\big)\Big],
+\]
+where \(\Phi^{-1}\) is the inverse of the normal cumulative distribution, \(\gamma=0.5772\) is Euler's constant and \(e\) is the base of natural logarithms \cite{baileydlp2014}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figs/ch35_trials.pdf}
+\caption{\emph{Simulation, not market data.} Expected best annualized Sharpe ratio when \(N\) strategies with zero true skill are each measured on three years of data. Dots are simulations (3{,}000 repeats each) and the line is the formula above.}
+\label{fig:trials}
+\end{figure}
+
+\begin{example}[Best of a hundred]
+Three years of data, so \(\sigma=0.58\). With \(N=100\): \(\Phi^{-1}(0.99)=2.33\) and \(\Phi^{-1}(1-1/(100e))=2.68\), giving \(0.58\,[0.423\times2.33+0.577\times2.68]=1.46\). Among 100 strategies with \emph{no} skill, the best will typically show a Sharpe ratio near 1.5, which looks excellent. With 1000 tries it is 1.9. This is why trying many parameter values, indicators and models is dangerous.
+\end{example}
+
+Harvey, Liu and Zhu made this point for published finance research and argued that a new factor should clear a much higher bar (a t-statistic above about 3) given the number of factors tried \cite{harveyliuzhu2016}. Harvey and Liu extend the argument to backtests \cite{harveyliu2015}.
+
+\section{The deflated Sharpe ratio}
+\label{sec:dsr}
+
+Bailey and L\'opez de Prado proposed the \term{deflated Sharpe ratio (DSR)}: the probability that the true Sharpe ratio is above zero after correcting for the number of trials and for non-normal returns \cite{baileydlp2014}. In per-period units (here monthly), with \(T\) observations,
+\[
+\mathrm{DSR}=\Phi\!\left(\frac{(\widehat{\mathrm{SR}}-\mathrm{SR}_0)\sqrt{T-1}}{\sqrt{1-\hat\gamma_3\widehat{\mathrm{SR}}+\tfrac{\hat\gamma_4-1}{4}\widehat{\mathrm{SR}}^{2}}}\right),
+\]
+where \(\widehat{\mathrm{SR}}\) is the observed Sharpe ratio, \(\mathrm{SR}_0\) is the expected best from \(N\) zero-skill trials (the formula above), and \(\hat\gamma_3,\hat\gamma_4\) are the skewness and kurtosis of returns (0 and 3 for a normal distribution).
+
+\begin{example}[Deflating a result]
+You tried \(N=100\) variants and the best has an annualized Sharpe ratio of 1.5 over 36 months. Monthly: \(\widehat{\mathrm{SR}}=1.5/\sqrt{12}=0.433\) and \(\mathrm{SR}_0=1.46/\sqrt{12}=0.422\). With normal returns the denominator is \(\sqrt{1+0.5\times0.433^2}=1.046\). Then \(\mathrm{DSR}=\Phi\big(0.011\times\sqrt{35}/1.046\big)=\Phi(0.064)=0.525\). There is only about a 52\% chance that the strategy has any skill: a coin flip. If instead the best had an annualized Sharpe of 2.5, \(\mathrm{DSR}=0.94\).
+\end{example}
+
+The same authors describe the \term{probability of backtest overfitting}, estimated by repeatedly splitting the data, choosing the best strategy on one half and checking its rank on the other \cite{bailey2017}. Both methods require that you \emph{record the number of trials}.
+
+\section{Habits that keep you honest}
+\label{sec:habits}
+
+\begin{enumerate}
+\item \textbf{Write the hypothesis first.} State why the edge should exist (a risk premium, a behavioural bias, a structural flow) before looking at data.
+\item \textbf{Count every trial,} including variants dropped early. Keep a log.
+\item \textbf{Few parameters.} Every free parameter multiplies the search space.
+\item \textbf{Look for plateaus, not peaks.} If the strategy works only for a window length of exactly 17 and not 15 or 20, it is a fluke. Good strategies work in a neighbourhood of settings.
+\item \textbf{Hold out data.} Lock away the final period, never look at it during development, and use it once. If it fails, you do not get to tune and reuse it.
+\item \textbf{Demand a large sample.} Hundreds of independent trades, and several regimes.
+\item \textbf{Discount the result.} Plan on live performance being worse than the best backtest.
+\end{enumerate}
+
+\begin{careful}[The holdout only works once]
+Each time you look at the holdout and adjust the strategy, it becomes part of the training data. Teams that peek ten times have no holdout. If you must iterate, collect new data: paper trading (Chapter~37) is the ultimate holdout.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Keep a trial log in the repository:} date, idea, parameters, result. Its length is \(N\).
+\item \textbf{Report the deflated Sharpe ratio} (or at least the expected best-of-\(N\)) next to every headline Sharpe.
+\item \textbf{Require parameter plateaus:} results must hold for neighbouring settings.
+\item \textbf{Freeze a holdout} before development starts. Open it once.
+\item \textbf{Prefer the simplest rule that works,} and stop searching when you are only tuning.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A Sharpe ratio from a few years of data has a large standard error, about \(0.58\) for three years.
+\item The best of \(N\) zero-skill strategies has an expected Sharpe of about 0.9 at \(N=10\), 1.5 at 100 and 1.9 at 1000 (three years of data).
+\item The deflated Sharpe ratio corrects for the number of trials and for non-normal returns.
+\item Honest practice: a hypothesis first, a trial log, few parameters, plateaus, a one-time holdout and a large sample.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item You test 10 parameter settings with three years of data each. About what annualized Sharpe should the best show if none has skill?
+\item A strategy has Sharpe 1.0 over 4 years of independent returns. What is the approximate standard error?
+\item The best of your 500 trials has a Sharpe of 1.7 on three years. Is that impressive?
+\item Why is ``looking at the holdout just once more'' a problem?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item About 0.9 (Figure~\ref{fig:trials}).
+\item \(\sqrt{(1+0.5)/4}=0.61\).
+\item No. Best-of-500 under zero skill is about 1.7 already (between the 1.5 at 100 and 1.9 at 1000).
+\item Each look and adjustment leaks information from the holdout into the strategy, so it no longer measures out-of-sample performance.
+\end{enumerate}
+\end{example}

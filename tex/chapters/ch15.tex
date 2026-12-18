@@ -1,0 +1,144 @@
+\chapter{The Greeks}
+
+\begin{idea}[The one idea of this chapter]
+An option's price depends on several things at once: the stock price, time, volatility and interest rates. The Greeks are the sensitivities: how much the price changes when one of those moves by a small amount and the others stay put. They are the dashboard of an options position. A bot that holds options without tracking its Greeks is driving without instruments.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+How many crates' worth of price movement the ticket carries & Delta & \S\ref{sec:delta}\\
+How quickly that number changes as prices move & Gamma & \S\ref{sec:gamma}\\
+The ticket's rent, ticking away each day & Theta (time decay) & \S\ref{sec:theta}\\
+The fee rising when the storm forecast worsens & Vega & \S\ref{sec:vega}\\
+The effect of the harbour's interest rate & Rho & \S\ref{sec:vega}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Why Greeks}
+
+Black--Scholes (Chapter~14) gives a price \(V(S,t,\sigma,r)\). A small change in the price of the option is approximated by the first-order terms of a Taylor expansion, one for each input. The names come from the Greek letters used for them (vega is not a Greek letter, but it is used anyway). Our running example for numbers is the call from Chapter~14: \(S=100\), \(K=100\), \(r=4\%\), \(\sigma=20\%\), three months to expiry, price \$4.49.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch15_greeks.pdf}
+\caption{The four main Greeks of a call (strike 100, 20\% volatility, 4\% rate) against the stock price, for three times to expiry. Short-dated options have sharp peaks: they are the most sensitive near the strike.}
+\label{fig:greeks}
+\end{figure}
+
+\section{Delta}
+\label{sec:delta}
+
+\begin{defn}[Definition: delta]
+\term{Delta} \(\Delta=\partial V/\partial S\) is the change in the option's price for a \$1 change in the stock price. For a call, \(\Delta=N(d_1)\), between 0 and 1. For a put, \(\Delta=N(d_1)-1\), between \(-1\) and 0 (without dividends).
+\end{defn}
+
+For the example call, \(\Delta=N(0.15)=0.56\): if the stock rises \$1, the call gains about \$0.56 per share (\$56 per contract). The put has delta \(0.56-1=-0.44\): it \emph{gains} \$0.44 when the stock \emph{falls} \$1.
+
+Delta has three further meanings.
+\begin{itemize}
+\item \textbf{Hedge ratio.} Being long one call, you can neutralize small stock moves by selling 0.56 shares per share of option, so 56 shares per contract. This is \term{delta hedging}, the same hedge as the tree in Chapter~14.
+\item \textbf{Rough probability.} \(N(d_2)\) is the risk-neutral chance of finishing in the money. Delta, \(N(d_1)\), is close to it, so traders loosely read a 0.30-delta call as ``about a 30\% chance of finishing in the money''. This is only an approximation.
+\item \textbf{Equivalent exposure.} A position's \term{share-equivalent exposure} is delta \(\times\) 100 \(\times\) contracts.
+\end{itemize}
+
+\begin{example}[Position delta]
+You hold 5 call contracts, each delta 0.56. Share-equivalent exposure \(=0.56\times100\times5=280\) shares, so you profit about \$280 per \$1 stock rise, as if you held 280 shares. You also hold 100 shares of the stock itself (delta 1 each). Total delta is \(280+100=380\) shares. Add the put delta of \(-0.44\) per share for 2 put contracts you hold: \(-0.44\times100\times2=-88\). Net \(380-88=292\) shares.
+\end{example}
+
+\section{Gamma}
+\label{sec:gamma}
+
+\begin{defn}[Definition: gamma]
+\term{Gamma} \(\Gamma=\partial^2V/\partial S^2=\partial\Delta/\partial S\) is how much delta changes for a \$1 move in the stock. It is the same for a call and a put with the same strike and expiry: \(\Gamma=\dfrac{\varphi(d_1)}{S\sigma\sqrt T}\), where \(\varphi\) is the normal density.
+\end{defn}
+
+For the example, \(\Gamma=0.0394\): if the stock rises \$1, delta rises from 0.560 to about 0.599. Gamma is the \emph{curvature} of the option's value. Because the option value is a curve and not a straight line, delta alone underestimates gains from large moves.
+
+\begin{example}[Delta and gamma together]
+The stock jumps \$2 from \$100 to \$102. Delta alone says the call gains \(0.5596\times2=\$1.12\). Adding the curvature term \(\tfrac12\Gamma(\Delta S)^2=0.5\times0.0394\times4=\$0.08\) gives \$1.20. The exact Black--Scholes price at \(S=102\) is \$5.68, a gain of \$1.20 over \$4.49 (to the cent), and delta alone would have been \$0.08 out.
+\end{example}
+
+Gamma is largest for options at the money and near expiry (Figure~\ref{fig:greeks}). Buyers of options have positive gamma: their delta moves in their favour (it rises as the stock rises and falls as it falls). Sellers have negative gamma and the opposite, which is why selling near-expiry options is dangerous when the stock moves sharply.
+
+\section{Theta}
+\label{sec:theta}
+
+\begin{defn}[Definition: theta]
+\term{Theta} \(\Theta=\partial V/\partial t\) is the change in the option's price as one day passes, all else equal. It is usually negative for a long option: time value decays.
+\end{defn}
+
+For the example call, \(\Theta\approx-\$0.027\) per share per day (about \(-\$2.70\) per contract). Check: Black--Scholes with one day less, \(T=0.25-1/365\), gives \$4.458, a drop of about \$0.027. Decay is not constant. It accelerates near expiry for at-the-money options (Figure~\ref{fig:greeks}), which is why holding a long option into its final days is expensive.
+
+A key link: for a hedged position, theta and gamma trade off. Roughly, \(\Theta\approx-\tfrac12\sigma^2S^2\Gamma\) (ignoring the interest term). With our numbers, \(0.5\times0.04\times100^2\times0.0394/365=\$0.0216\) per day, close to the actual \$0.027 (the interest term, about \$0.006 a day, accounts for the rest). So the price of owning gamma is paying theta, and the price of collecting theta is being short gamma \cite{hull2022}.
+
+\begin{idea}[In the Harbour]
+A policy's fee covers a fixed season. Each day the season shortens, so the remaining cover is worth less, even if the weather has not changed. That is theta. If a storm arrives, the policy suddenly becomes valuable and its value swings quickly, which is gamma. You cannot have the benefit of one without paying the other.
+\end{idea}
+
+\section{Vega and rho}
+\label{sec:vega}
+
+\begin{defn}[Definitions: vega, rho]
+\term{Vega} \(\mathcal V=\partial V/\partial\sigma\) is the change in price for a change in volatility, usually quoted per one volatility point (1\%). \term{Rho} \(\rho=\partial V/\partial r\) is the change in price for a change in the interest rate, quoted per one percentage point.
+\end{defn}
+
+For the example call, vega is \(\$0.197\) per volatility point. Check: at 21\% volatility the price is \$4.68, \$0.20 higher. Vega is the same for calls and puts, is largest at the money, and is larger for longer-dated options (Figure~\ref{fig:greeks}). Rho is \$0.129 per percentage point for the call, and it is small for short-dated options.
+
+Vega says that an option position is also a bet on volatility. If the market becomes more fearful and implied volatility (Chapter~16) jumps, long options gain value even if the stock has not moved.
+
+\begin{example}[A position's volatility risk]
+You own 10 contracts of the example call. Vega per contract is \(0.197\times100=\$19.7\) per volatility point, so \(\$197\) in all. If implied volatility rises from 20\% to 25\%, ignoring other effects, you gain about \(5\times197=\$985\). If it falls by 5 points, you lose about that much.
+\end{example}
+
+\section{The Greeks of a portfolio}
+
+Greeks add across positions. Sum each one over every option (multiplying by 100 and by the number of contracts, with sign for long or short) to get the portfolio's net delta, gamma, theta and vega. This is how you see the whole book at once.
+
+\begin{careful}[Greeks are local, and they move]
+Each Greek describes a small change from \emph{here}. They go stale quickly: delta changes with price (gamma), gamma changes with price and time, and all of them change with implied volatility. Large moves, jumps and volatility spikes break the approximations. A bot should recompute the Greeks from fresh prices at every decision, and treat them as approximations for stress tests, not guarantees.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Compute and log the Greeks at every decision.} Per position and in total, with the inputs used.
+\item \textbf{Set portfolio limits on Greeks.} For example a cap on net delta in shares, on net vega in dollars per volatility point, and on theta per day. Chapter~23 uses these.
+\item \textbf{Know which Greek you are paid for.} A long option pays gamma and vega and costs theta. A short option does the reverse.
+\item \textbf{Stress with the second-order terms.} Test a \(\pm\)3 standard-deviation stock move and a volatility jump on the position, not only the first-order estimates.
+\item \textbf{Treat implied volatility inputs as noisy.} Greeks computed from bad quotes are wrong in proportion.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Delta: price change per \$1 in the stock (call \(N(d_1)\)). It is also the hedge ratio and, roughly, the chance of finishing in the money.
+\item Gamma: how fast delta changes. Largest at the money and near expiry.
+\item Theta: time decay per day. A long option loses it, a short option earns it. Theta and gamma are linked: \(\Theta\approx-\frac12\sigma^2S^2\Gamma\).
+\item Vega: price change per volatility point. Rho: per interest-rate point.
+\item Portfolio Greeks add up, and each is only a local approximation.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A call has delta 0.40. You hold 3 contracts. What are your share-equivalent exposure and the approximate profit if the stock rises \$2?
+\item A call has \(\Delta=0.50\), \(\Gamma=0.04\). Estimate its price change if the stock rises \$3.
+\item An option has theta \(-\$0.05\) a day. About how much does it lose over a weekend (2 calendar days, with decay running over calendar days)?
+\item An option has vega 0.15 and you hold 20 contracts. What do you gain if implied volatility rises 3 points?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(0.40\times100\times3=120\) shares equivalent. Profit \(\approx120\times2=\$240\) (gamma adds a little more).
+\item \(0.50\times3+\tfrac12\times0.04\times9=1.50+0.18=\$1.68\).
+\item About \(2\times0.05=\$0.10\) per share, \$10 per contract.
+\item \(0.15\times100\times20\times3=\$900\).
+\end{enumerate}
+\end{example}

@@ -1,0 +1,188 @@
+\chapter{Pricing Options: No-Arbitrage, Binomial Trees and Black--Scholes}
+
+\begin{idea}[The one idea of this chapter]
+An option's price is not a forecast of where the stock will go. It is the cost of a hedge: the amount you would spend on stock and borrowed or lent cash to copy the option's payoff exactly. If two things pay the same in every future, they must cost the same today, or someone could make free money. This single argument, called no-arbitrage, produces put-call parity, binomial pricing and the Black--Scholes formula.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Buying at one dock and selling higher at another at the same instant & Arbitrage & \S\ref{sec:noarb}\\
+A policy's fee must match the cost of building the same protection yourself & No-arbitrage pricing & \S\ref{sec:noarb}\\
+A tree of possible tides & A binomial tree & \S\ref{sec:binom}\\
+The fee formula the insurers' clerks all use & The Black--Scholes formula & \S\ref{sec:bs}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{No-arbitrage: the rule behind every price}
+\label{sec:noarb}
+
+\begin{defn}[Definition: arbitrage]
+An \term{arbitrage} is a trade that costs nothing, can never lose money, and has some chance of making money. In a well-functioning market such opportunities vanish quickly because traders pounce on them.
+\end{defn}
+
+We assume none exist. That assumption alone gives hard limits on option prices. Write \(r\) for the continuously compounded risk-free interest rate (what you earn on a safe deposit), \(T\) for the time to expiry in years, and \(S\) for the stock price now. A dollar paid at \(T\) is worth \(e^{-rT}\) dollars today.
+
+\begin{itemize}
+\item A call cannot be worth more than the stock, and it cannot be worth less than \(\max(S-Ke^{-rT},\,0)\) (for a stock paying no dividends). If it were cheaper, you could buy the call, sell the stock and keep the difference.
+\item A put cannot be worth more than \(Ke^{-rT}\), the present value of the strike.
+\end{itemize}
+
+\subsection{Put-call parity}
+
+Consider two portfolios with the same strike \(K\) and expiry \(T\), on a stock with no dividends.
+\begin{itemize}
+\item Portfolio A: one call plus cash \(Ke^{-rT}\) in a safe deposit.
+\item Portfolio B: one put plus one share of stock.
+\end{itemize}
+At expiry, if \(S_T>K\), A is worth \((S_T-K)+K=S_T\) and B is worth \(0+S_T=S_T\). If \(S_T\le K\), A is worth \(0+K=K\) and B is worth \((K-S_T)+S_T=K\). They are worth the same in every case, so they must cost the same today. This is \term{put-call parity} \cite{stoll1969}:
+\[
+c+Ke^{-rT}=p+S\quad\Longleftrightarrow\quad c-p=S-Ke^{-rT}.
+\]
+
+\begin{example}[Using parity]
+\(S=100\), \(K=100\), \(r=4\%\), \(T=0.25\). Then \(Ke^{-rT}=100e^{-0.01}=99.005\) and \(c-p=100-99.005=\$0.995\). If the call trades at \$4.49 the put must be \$3.49. Suppose instead you saw the put at \$3.00. Portfolio B (put plus stock) costs \(3.00+100=\$103.00\), while portfolio A (call plus cash) costs \(4.49+99.005=\$103.495\). They pay the same at expiry, so buy the cheaper B and sell the dearer A, locking in a risk-free \$0.495 per share. Traders do this until the gap closes.
+\end{example}
+
+Parity is a powerful check for your bot: in a clean data feed, call and put quotes at the same strike and expiry must satisfy it, within the bid-ask spreads. A large violation usually means a stale quote or bad data (and for American options and dividends, parity becomes an inequality).
+
+\section{Binomial pricing: the tree}
+\label{sec:binom}
+
+Now price an option from scratch. Suppose the stock is \$100 and in one period it goes either up to \$110 or down to \$90. A call with strike 100 pays \$10 if the stock goes up and \$0 if it goes down. Money earns 2\% over the period, so \(R=1.02\).
+
+\textbf{Step 1: build the same payoff from stock and cash.} Hold \(\Delta\) shares and borrow \(B\). In the up state the portfolio is worth \(110\Delta-1.02B\), in the down state \(90\Delta-1.02B\). We want \(10\) and \(0\):
+\[
+110\Delta-1.02B=10,\qquad 90\Delta-1.02B=0.
+\]
+Subtracting gives \(20\Delta=10\), so \(\Delta=0.5\) shares, and \(B=45/1.02=44.12\).
+
+\textbf{Step 2: its cost is the option's price.} The portfolio costs \(0.5\times100-44.12=\$5.88\). So the call must be worth \$5.88 today, whatever probability anyone assigns to the stock rising.
+
+\begin{idea}[The strange part]
+Nowhere did we use the real chance that the stock goes up. A trader who thinks it will rise 90\% of the time and one who thinks 10\% must still agree on \$5.88, because the price of the copy is what matters. The option is priced relative to the stock, not forecast separately. In the Harbour: the fee for the insurance equals what it would cost you to rig up the same cover from crates and a loan.
+\end{idea}
+
+\subsection{The risk-neutral shortcut}
+
+The same answer can be written as an average. Define the \term{risk-neutral probability} of an up move
+\[
+q=\frac{R-d}{u-d},\qquad d=0.90,\ u=1.10,\ R=1.02\ \Rightarrow\ q=\frac{1.02-0.90}{0.20}=0.6 ,
+\]
+and then the price is the discounted average payoff under \(q\):
+\[
+c=\frac{q\cdot10+(1-q)\cdot0}{R}=\frac{0.6\times10}{1.02}=\$5.88 .
+\]
+The number \(q\) is not the real-world probability. It is the probability that would make the stock, on average, grow at the risk-free rate, and it is just a convenient way of writing the hedge calculation. Real investors want a reward for risk, and \(q\) removes it because the hedge has already removed the risk.
+
+\subsection{Many steps}
+
+Cox, Ross and Rubinstein chained many such steps together, shrinking the period so that after \(n\) steps of size \(\Delta t=T/n\) the stock can be at \(n+1\) different prices, with \(u=e^{\sigma\sqrt{\Delta t}}\) and \(d=1/u\) \cite{crr1979}. You find the option's value at the last step (its payoff), then work backwards one step at a time, each time taking the discounted \(q\)-average. For American options, at each node you also compare with the value of exercising immediately and keep the higher (Chapter~19 draws the result). Trees are slow but flexible, and they handle early exercise and dividends in ways the closed-form formula cannot.
+
+\section{Black--Scholes}
+\label{sec:bs}
+
+Let the number of steps go to infinity. The stock then follows the geometric Brownian motion of Chapter~10, and the price of a European call becomes the celebrated formula of Black and Scholes \cite{blackscholes1973}, with the same hedging logic of Merton \cite{merton1973}:
+\[
+c=S\,N(d_1)-Ke^{-rT}N(d_2),\qquad p=Ke^{-rT}N(-d_2)-S\,N(-d_1),
+\]
+\[
+d_1=\frac{\ln(S/K)+\bigl(r+\tfrac12\sigma^2\bigr)T}{\sigma\sqrt T},\qquad d_2=d_1-\sigma\sqrt T .
+\]
+Here \(N(\cdot)\) is the standard normal cumulative distribution function (Chapter~7), and \(\sigma\) is the stock's volatility. If the stock pays a continuous dividend yield \(y\), replace \(S\) by \(Se^{-yT}\) and \(r\) by \(r-y\) in \(d_1\).
+
+\subsection{What each piece means}
+
+\begin{itemize}
+\item \(N(d_2)\) is the risk-neutral probability that the call finishes in the money.
+\item \(Ke^{-rT}N(d_2)\) is the present value of the strike you expect to pay.
+\item \(N(d_1)\) is the call's \term{delta}, the number of shares in the hedge (Chapter~15). Compare it to the \(\Delta=0.5\) of the tree.
+\item So \(c\) is ``the hedge shares times the stock price, minus the borrowing''. It is the same hedge as in the tree.
+\end{itemize}
+
+\begin{example}[Pricing the at-the-money call]
+\(S=100\), \(K=100\), \(r=4\%\), \(\sigma=20\%\), \(T=0.25\).
+\[
+d_1=\frac{\ln1+(0.04+0.02)(0.25)}{0.20\times0.5}=\frac{0.015}{0.10}=0.15,\qquad d_2=0.15-0.10=0.05 .
+\]
+\(N(0.15)=0.5596\), \(N(0.05)=0.5199\). So
+\[
+c=100(0.5596)-99.005(0.5199)=55.96-51.47=\$4.49 .
+\]
+By put-call parity \(p=4.49-0.995=\$3.49\) (direct computation agrees). The probability this call ends in the money, risk-neutrally, is 52\%. At 20\% annual volatility, the one-standard-deviation move over three months is \(\sigma\sqrt T=10\%\), and a rough rule is \(c\approx0.4\,S\sigma\sqrt T=\$4.00\) for an at-the-money option (the interest term pushes it up to 4.49).
+\end{example}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch14_pricing.pdf}
+\caption{Left: the one-step tree from the text. Right: Black--Scholes call value against the stock price for three times to expiry, with the value at expiry dashed. The extra value above the dashed line is time value. It is largest at the strike and fades as expiry nears.}
+\label{fig:pricing}
+\end{figure}
+
+\subsection{What the formula assumes, and where it fails}
+
+Black--Scholes assumes the stock follows geometric Brownian motion with \emph{constant} volatility, that you can trade continuously with no costs, that you can borrow and lend at one rate, and that there are no jumps. Chapter~7, 9 and~10 showed which of these fail in real markets. The failures matter, but the formula is still the standard language: traders quote options by their \emph{implied volatility}, the volatility that makes the formula match the market price (Chapter~16). The formula is best thought of as a translator between prices and volatilities, not as a belief that markets are Black--Scholes.
+
+\begin{careful}[Model price is not market price]
+A model price is a \emph{reference}. The bot can only trade at the bid or the ask. A model value of \$4.49 against a market of \$4.60 to \$4.80 is not an opportunity: it is a spread. Edge has to be larger than costs, and larger than your model's own error.
+\end{careful}
+
+\section{Inputs to the formula}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.3cm}p{10.2cm}}
+\toprule
+Input & Where the bot gets it\\
+\midrule
+\(S\) & The current stock or ETF price (the mid-price, Chapter~2).\\
+\(K\), \(T\) & From the contract. \(T\) in years, using calendar days to expiry divided by 365 (conventions differ, so fix one).\\
+\(r\) & A short-term government rate matching \(T\) (this is a small effect for short options).\\
+Dividends & The forecast ex-dividend dates and amounts (Chapter~4).\\
+\(\sigma\) & The only input you cannot observe. Either estimate it from past returns (Chapter~9) or back it out from option prices.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Use pricing to compare, not to predict.} The model turns a price into an implied volatility and back. The question is whether that volatility is high or low relative to what you expect to happen.
+\item \textbf{Run parity checks on incoming data.} A violation beyond the spread means suspect data.
+\item \textbf{Use a tree for American options with dividends.} Use closed form for European ones.
+\item \textbf{Fix the conventions.} Day count, rate source and dividend handling go in the spec so results are reproducible.
+\item \textbf{Test the pricing code against known values.} For example, the \$4.49 call above, and a tree against the formula for a European option.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item No-arbitrage: equal payoffs cost the same. This gives bounds and put-call parity \(c-p=S-Ke^{-rT}\).
+\item Binomial pricing copies the payoff with stock and cash. The price is the discounted average payoff under the risk-neutral probability \(q=(R-d)/(u-d)\), and does not depend on the real probability.
+\item Black--Scholes is the many-step limit: \(c=SN(d_1)-Ke^{-rT}N(d_2)\).
+\item Volatility is the only unobserved input, so the market quotes options in implied volatility.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Using one-step parameters \(u=1.2\), \(d=0.9\), \(R=1.05\), \(S=100\), find \(q\) and the price of a call with strike 100.
+\item With \(S=50\), \(K=50\), \(r=5\%\), \(T=1\), a call at \$5.00 and a put at \$2.00. Does parity hold? If not, how much is the discrepancy per share?
+\item In the text's example, what share count hedges one sold call? What does that say about delta?
+\item Why can two investors with different views on the stock's direction agree on the option price?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(q=(1.05-0.9)/(1.2-0.9)=0.5\). Payoffs: up \(20\), down \(0\). \(c=0.5\times20/1.05=\$9.52\).
+\item \(c-p=3.00\); \(S-Ke^{-rT}=50-50e^{-0.05}=50-47.56=2.44\). Parity fails by \$0.56 per share (the call is too dear relative to the put), unless bid-ask spreads explain it.
+\item 0.5 shares per call, so 50 shares per contract. Delta is the number of shares that hedges an option.
+\item The price is set by the cost of building the same payoff from stock and cash, which does not involve a view on direction.
+\end{enumerate}
+\end{example}

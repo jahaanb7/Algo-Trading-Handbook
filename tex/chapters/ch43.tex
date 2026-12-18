@@ -1,0 +1,183 @@
+\chapter{Your Requirements Checklist and a Spec to Give Claude Code}
+
+\begin{idea}[The one idea of this chapter]
+Everything before this was background. This chapter turns it into a document: the decisions already made, the decisions still yours, and a specification precise enough that a coding assistant can build the bot in stages and you can check each stage with a test. The spec does not promise profit. Its first goal is a bot that is safe, honest and observable, and that records the data needed to find out whether any strategy works.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The plans for the boat, drawn before the first plank is cut & The requirements specification & \S\ref{sec:spec}\\
+Testing each section of the hull before the next is built & Milestones with acceptance tests & \S\ref{sec:mile}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Decisions already made}
+
+From the scope of this project:
+\begin{itemize}
+\item The handbook is research for a future bot. Nothing in it is advice to trade.
+\item Instruments: options on US-listed stocks and ETFs (and the shares themselves, only as needed).
+\item Speed: one decision per hour. Not high-frequency.
+\item Mode: paper trading (simulated money, real prices) only, until you decide otherwise in writing.
+\item The bot places its own paper orders and sends a daily summary.
+\item Positions are defined-risk only. Undefined-risk structures are forbidden in code (Chapter~18).
+\item Decisions at run time are made by fixed, testable rules. A language model may help write the code but does not decide trades at run time.
+\item Cost: free during research. Chapter~40 explains why this may conflict with good data.
+\item Residence: Canada, with the account and tax questions of Chapter~5.
+\end{itemize}
+
+\section{Decisions still yours}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.6cm}p{9.6cm}}
+\toprule
+Decision & What to weigh\\
+\midrule
+Broker and account type & The seven questions of Chapter~40; registered or taxable (Chapter~5)\\
+Data source & Delayed versus real-time versus paid; own snapshots (Chapters~33, 40)\\
+Underlying list & Start with a few liquid index ETFs (SPY, QQQ, IWM are the provisional list), add stocks only after the data shows adequate liquidity\\
+First strategy & See the next section\\
+Numeric limits & Per-trade risk, total risk, daily loss, drawdown halt (Chapters~21, 24, 41)\\
+News as a feature & Whether to include a logged, timestamped news feature at all (Chapter~32). It needs your explicit OK\\
+Stage criteria & Duration of paper trading, thresholds to go live, stop criteria (Chapter~37)\\
+Going live & Whether ever, and with how much. A human decision, outside the bot\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Choosing the first strategy}
+
+This book's evidence does not prove that any options strategy earns a net profit for a small hourly bot, and it says so on purpose. So the first build should treat strategy as a \emph{hypothesis} to be tested, with the machinery to test it fairly. A reasonable first hypothesis, because the evidence for the premium behind it is the strongest in this book (Chapters~16, 20 and~28), is:
+
+\begin{quote}
+\textbf{H1.} Selling short-dated, defined-risk credit spreads (put spreads, possibly condors) on a liquid index ETF, only when implied volatility is high relative to a forecast of realized volatility and the spread is tight, earns a variance premium larger than costs, after sizing by maximum loss.
+\end{quote}
+
+This is a hypothesis with a known danger (negative skew, Chapters~7 and~20), so its sizing and stop rules matter more than its entry. A second candidate worth testing as a comparison is a small, rules-based trend view with debit spreads (Chapter~25). Both should be tested against the null: ``do nothing'' (zero), and against the deflated Sharpe bar (Chapter~35). It is entirely valid for the result to be that neither works. That would be a good outcome for the project, because it costs nothing but time.
+
+\section{The specification}
+\label{sec:spec}
+
+Requirements use \textbf{MUST} for hard requirements and \textbf{SHOULD} for strong preferences. Each has an identifier so you can ask for tests by number.
+
+\subsection{Functional requirements}
+
+\begin{enumerate}
+\item[\textbf{F1}] The bot MUST run one cycle per hour during US regular trading hours, using the exchange calendar, and MUST skip closed days.
+\item[\textbf{F2}] Each cycle MUST fetch the underlying price and the option chains for the configured list, stamp receipt times, validate (no crossed quotes, no zero bids on short legs, no stale quotes) and store the raw snapshot before processing.
+\item[\textbf{F3}] The bot MUST compute implied volatility, Greeks and realized volatility itself from stored quotes, and log the inputs.
+\item[\textbf{F4}] Signals MUST be pure functions of the snapshot, positions and configuration, and MUST output proposals without access to the broker.
+\item[\textbf{F5}] Every proposal MUST pass the risk layer, which MUST compute the maximum loss of the structure and reject any structure with undefined maximum loss.
+\item[\textbf{F6}] Position size MUST be \(\lfloor\text{risk budget}/\text{maximum loss per contract}\rfloor\). If zero, no trade.
+\item[\textbf{F7}] Spreads MUST be sent as a single combo order with a limit price and MUST NOT be sent as separate legs.
+\item[\textbf{F8}] The bot MUST close or avoid short legs near expiry, before ex-dividend dates when assignment is likely, and before scheduled events (Chapters~19 and~32).
+\item[\textbf{F9}] The bot MUST reconcile with the broker at the start of each cycle and after orders, and MUST stop on an unexplained difference.
+\item[\textbf{F10}] The bot MUST send the daily summary of Chapter~42 after each trading day, including quiet days.
+\end{enumerate}
+
+\subsection{Safety requirements}
+
+\begin{enumerate}
+\item[\textbf{S1}] All hard limits of Chapter~41 MUST be enforced in code and covered by tests.
+\item[\textbf{S2}] A kill switch MUST run as a separate process, read the broker's records, default to stopping, and be tested for every trigger.
+\item[\textbf{S3}] The bot MUST start in PAPER mode and MUST NOT be able to switch to LIVE by itself. Live credentials MUST be separate and absent from the repository.
+\item[\textbf{S4}] Secrets MUST be read from the environment or keychain and MUST NOT appear in code, logs or reports.
+\item[\textbf{S5}] A missed cycle MUST NOT cause catch-up trading.
+\item[\textbf{S6}] Text from news or other external sources MUST NOT be able to alter limits, orders or configuration.
+\end{enumerate}
+
+\subsection{Quality requirements}
+
+\begin{enumerate}
+\item[\textbf{Q1}] Every decision MUST be reproducible from stored inputs, code version and configuration hash.
+\item[\textbf{Q2}] The same strategy and risk code MUST run in the backtest and in paper trading.
+\item[\textbf{Q3}] The backtester MUST be event-driven, fill at the next snapshot with the pessimistic cost model, and simulate expiry and assignment (Chapters~34 and~36).
+\item[\textbf{Q4}] The repository MUST contain a trial log, and every reported Sharpe ratio MUST be accompanied by the trial count and the deflated Sharpe ratio (Chapter~35).
+\item[\textbf{Q5}] Pricing, Greeks, payoffs and maximum-loss code MUST be tested against the worked numbers in this handbook.
+\end{enumerate}
+
+\section{Build order and acceptance tests}
+\label{sec:mile}
+
+Build in stages. Do not start a stage until the acceptance test of the previous one passes.
+
+\begin{center}
+\small
+\begin{tabular}{p{1.4cm}p{5.0cm}p{6.8cm}}
+\toprule
+Stage & Build & Acceptance test\\
+\midrule
+M1 & Pricing library: Black--Scholes, Greeks, implied volatility, payoffs, maximum loss & Reproduces the book's examples: call 4.49, delta 0.56, put-call parity 0.995, spread losses 398 and 273\\
+M2 & Data collector and snapshot store, with validation & A day of hourly snapshots stored raw, with bad quotes flagged, replayable\\
+M3 & Event-driven backtester with cost model & A trivial strategy matches a hand calculation; look-ahead test (shift by one bar) behaves as expected\\
+M4 & Risk layer and hard limits & Every limit has a test that tries to break it and fails\\
+M5 & Execution, broker interface, reconciler (paper) & Combo order on paper fills; deliberately wrong books trigger a stop\\
+M6 & Kill switch, monitor, daily summary & Every trigger rehearsed; summary arrives each day\\
+M7 & Strategy H1 in backtest, with trial log & Report with costs, drawdown, per-year results, deflated Sharpe\\
+M8 & Paper trading for the duration you set & Matches the re-run backtest; no unhandled errors\\
+M9 & Review and decision & Written review against the stop criteria. Going live is yours alone\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A prompt to give Claude Code}
+
+The text below is meant to be pasted at the start of a Claude Code session in an empty repository, one stage at a time. Replace the bracketed items with your decisions.
+
+\begin{quote}
+\small\sffamily
+I am building a research trading bot for options on US-listed ETFs, one decision per hour, paper trading only. Read the requirements F1--F10, S1--S6 and Q1--Q5 in \texttt{SPEC.md} before writing code. Work on one milestone at a time (M1 to M9 in \texttt{SPEC.md}). For each milestone: write the tests first, then the code, run the tests, and show me the output. Do not move to the next milestone until I approve. Rules: never write secrets into files; never make the bot able to place live orders; reject undefined-risk structures in code; send spreads as combo orders; keep the broker behind one interface; keep signals pure; log every decision with inputs and versions; ask me before any git commit, push or external service change. The broker is [your choice]. The underlying list is [your list]. The risk limits are [your numbers]. If anything in the spec is ambiguous or conflicts, ask me instead of guessing. Do not add features that are not in the spec.
+\end{quote}
+
+\section{Final checklist before any live trading}
+
+This book does not ask you to go live. If you ever decide to, every line must be true.
+\begin{enumerate}
+\item The strategy has a written hypothesis and a trial log, and its deflated Sharpe ratio is acceptable to you.
+\item Backtests used recorded bid and ask, the pessimistic cost model, and included crisis periods.
+\item Walk-forward and holdout results are consistent.
+\item Paper trading ran for the planned period and matched the re-run backtest, and live-style slippage is measured.
+\item All hard limits and the kill switch pass their tests and were rehearsed.
+\item Reconciliation has been clean for the whole paper period.
+\item Account type, strategy permissions and tax treatment are confirmed with the broker and an adviser (Chapter~5).
+\item The amount is money you can afford to lose entirely.
+\item Live credentials are separate, limits are tightened, size is minimal, and stop criteria are written down.
+\item You can explain, in your own words, every number in the daily summary.
+\end{enumerate}
+
+\begin{careful}[The honest base rate]
+Most retail trading strategies lose money after costs (Chapter~38). The expected outcome of this project is learning, a working piece of software and a clear, honest answer about one hypothesis. Treat any profit as a bonus and not as the plan.
+\end{careful}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Decisions made: scope, defined risk, hourly, paper only, rules at run time. Decisions yours: broker, data, underlyings, strategy, limits, news, stage criteria, going live.
+\item Treat the first strategy as a hypothesis, tested against doing nothing.
+\item The spec has numbered functional, safety and quality requirements and nine milestones with acceptance tests.
+\item The prompt builds one milestone at a time, with tests first and your approval at each step.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Which requirement stops the bot from placing a naked call?
+\item Why is the first strategy called a hypothesis?
+\item Which milestone must pass before paper trading starts, and why?
+\item Who decides whether the bot ever trades live?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item F5 (the risk layer rejects any structure with undefined maximum loss), reinforced by the hard limits in S1.
+\item Because the evidence does not show it earns a profit after costs for a small hourly bot, and the project exists to test that fairly.
+\item M6, which includes the kill switch, monitor and summary, along with M4 and M5. Paper trading without them gives no safety and no way to see problems.
+\item You do, outside the bot, by a deliberate change of credentials and settings after reviewing the written evidence.
+\end{enumerate}
+\end{example}

@@ -1,0 +1,131 @@
+\chapter{Portfolios and Diversification}
+
+\begin{idea}[The one idea of this chapter]
+Holding several positions can lower risk without lowering expected return, but only if they do not all fall together. How much risk disappears depends on the correlation between positions. In a crisis, correlations rise and the benefit shrinks exactly when you need it. For an options bot, many positions on different stocks can still be one bet, because they all lose when the market crashes.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Several boats working different seas & Diversification & \S\ref{sec:div}\\
+Boats caught by the same storm & Correlation, systematic risk & \S\ref{sec:div}\\
+How strongly a boat is tossed when the whole sea is & Beta & \S\ref{sec:beta}\\
+Deciding which mix of boats gives the steadiest catch & Mean-variance optimization & \S\ref{sec:markowitz}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Diversification and correlation}
+\label{sec:div}
+
+Chapter~11 defined correlation \(\rho\) between two series, from \(-1\) to \(+1\). For two assets with volatilities \(\sigma_1,\sigma_2\) held in weights \(w\) and \(1-w\), the volatility of the mix is
+\[
+\sigma_p=\sqrt{w^2\sigma_1^2+(1-w)^2\sigma_2^2+2w(1-w)\rho\,\sigma_1\sigma_2}.
+\]
+The last term is the only one that depends on the relationship between them. The lower the correlation, the smaller the portfolio volatility.
+
+\begin{example}[Half and half]
+Two assets, each with 20\% volatility, held 50/50. Then \(\sigma_p^2=0.25(0.04)+0.25(0.04)+2(0.25)\rho(0.04)=0.02+0.02\rho\).
+\begin{itemize}
+\item \(\rho=1\): \(\sigma_p=\sqrt{0.04}=20\%\). No benefit.
+\item \(\rho=0.5\): \(\sigma_p=\sqrt{0.03}=17.3\%\).
+\item \(\rho=0\): \(\sigma_p=\sqrt{0.02}=14.1\%\).
+\item \(\rho=-1\): \(\sigma_p=0\). A perfect hedge.
+\end{itemize}
+\end{example}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch22_diversify.pdf}
+\caption{Left: volatility of a 50/50 mix of two assets with 20\% volatility, against their correlation. Right: expected return and volatility of mixes of two assets (A: 6\% and 15\%, B: 9\% and 25\%, \emph{assumed numbers}) for three correlations. The lower the correlation, the further left the curve bends.}
+\label{fig:diversify}
+\end{figure}
+
+\subsection{More assets, but a floor}
+
+With \(N\) equally weighted assets, each of volatility \(\sigma\) and all pairwise correlations \(\rho\), the portfolio variance is \(\sigma^2\left[\tfrac1N+\left(1-\tfrac1N\right)\rho\right]\). As \(N\) grows the first term vanishes, leaving a floor of \(\sigma\sqrt\rho\).
+
+\begin{example}[The floor]
+\(\sigma=20\%\), \(\rho=0.5\). \(N=4\): 15.8\%. \(N=10\): 14.8\%. \(N=1000\): 14.2\%. The limit is \(20\%\times\sqrt{0.5}=14.1\%\). Going from 10 assets to 1000 buys almost nothing. The common part (the market) cannot be diversified away. This leftover is the \term{systematic risk}, and the part that diversification removes is the \term{idiosyncratic risk} (specific to each asset).
+\end{example}
+
+In the Harbour: ten boats fishing ten different seas steady your income. Ten boats in the same bay, all caught by the same storm, do not.
+
+\subsection{Correlations rise when it matters}
+
+Ang and Chen found that equity portfolios' correlations with the market are higher in down markets than a normal distribution would imply \cite{angchen2002}. Practitioners summarize this as ``in a crisis, all correlations go to one''. This is an exaggeration, but diversification you rely on in calm times is weaker in a crash. Treat the correlation estimates from calm periods as optimistic.
+
+\section{Beta and the market}
+\label{sec:beta}
+
+Sharpe's capital asset pricing model \cite{sharpe1964} splits a stock's risk into a market part and a specific part. The \term{beta} of a stock is the slope of its returns against the market's (the regression slope of Chapter~11). A beta of 1.3 means the stock typically moves 1.3\% when the market moves 1\%.
+
+To compare positions on different stocks, traders convert them into one common measure: \term{beta-weighted delta}, the share-equivalent exposure to an index such as the S\&P~500.
+
+\begin{example}[Beta-weighted delta]
+You hold 100 shares of a \$50 stock with beta 1.3, and the index ETF trades at \$500. In index shares: \(100\times1.3\times(50/500)=13\) shares of the ETF. For options, replace the 100 shares by the option's share-equivalent delta (Chapter~15). Sum this over all positions to get the book's net exposure to the market.
+\end{example}
+
+\section{Mean-variance optimization}
+\label{sec:markowitz}
+
+Markowitz formalized the idea that investors should look at the mean and the variance of the whole portfolio, not of each asset on its own \cite{markowitz1952}. For each level of expected return there is a mix with the lowest volatility. The set of these best mixes is the \term{efficient frontier}.
+
+\begin{example}[Lowest-volatility mix]
+Asset A: return 6\%, volatility 15\%. Asset B: 9\%, 25\%. Correlation 0.3. The mix of 82\% A and 18\% B has the lowest volatility, \(14.3\%\), with an expected return of \(0.82\times6+0.18\times9=6.5\%\). That is less volatile than A alone (15\%), and it earns more than A alone.
+\end{example}
+
+\begin{careful}[The optimizer amplifies your errors]
+The optimal weights depend on expected returns and correlations, which you estimate from noisy data (Chapter~8). Small errors in the estimated means lead to large, unstable weights, and the optimizer puts the most weight on the assets whose estimates are most over-optimistic. DeMiguel, Garlappi and Uppal compared 14 optimization models with the simple rule of putting \(1/N\) in each asset, across several datasets, and found that none of the models was consistently better than \(1/N\) out of sample \cite{demiguel2009}. Simple, robust allocation rules deserve respect.
+\end{careful}
+
+\section{An options bot's portfolio}
+
+A bot that sells puts on twenty stocks may look diversified. It is not: all twenty positions lose money in a market crash, and, as Chapter~20 showed, they all lose together when volatility jumps. Diversification across underlyings helps with single-company shocks (an earnings gap, Chapter~2) but not with market shocks. Concretely:
+\begin{itemize}
+\item the \textbf{beta-weighted delta} shows the common equity exposure;
+\item the \textbf{net vega} shows the exposure to a market-wide volatility spike;
+\item the \textbf{worst-case loss with all positions at their maximum loss} shows the extreme, and for defined-risk spreads it can be added up exactly.
+\end{itemize}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Measure risk at the portfolio level.} Track beta-weighted delta, net vega and total worst-case loss, in addition to per-position size.
+\item \textbf{Cap exposure per underlying and per sector,} so that one name or one theme cannot dominate.
+\item \textbf{Use stressed correlations.} In risk checks, assume that correlations between positions are higher than in calm periods, up to one.
+\item \textbf{Prefer simple allocation rules} (equal risk per position, capped) to optimizers fed with noisy estimates, and treat positions that share a driver as one.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Portfolio volatility depends on correlation. Lower correlation, lower volatility.
+\item With many assets, volatility falls toward a floor \(\sigma\sqrt\rho\): the market risk cannot be diversified away.
+\item Correlations rise in down markets, so the benefit shrinks in a crash.
+\item Beta measures a stock's sensitivity to the market. Beta-weighted delta puts all positions on one scale.
+\item Mean-variance optimization is sensitive to estimation error. Simple rules often do as well out of sample.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Two assets with 10\% volatility each, correlation 0.2, held 50/50. What is the portfolio volatility?
+\item Ten assets with 30\% volatility and all pairwise correlations 0.4, equally weighted. Portfolio volatility? What is the limit as \(N\to\infty\)?
+\item You hold 200 shares of a \$40 stock with beta 0.8. The index ETF costs \$400. What is the beta-weighted delta in ETF shares?
+\item Why is a book of short puts on 30 stocks not 30 independent bets?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(\sigma_p^2=0.25(0.01)+0.25(0.01)+2(0.25)(0.2)(0.01)=0.0025+0.0025+0.001=0.006\), so \(\sigma_p=7.7\%\).
+\item \(\sigma^2[0.1+0.9\times0.4]=0.09\times0.46=0.0414\), so \(20.3\%\). The limit is \(30\%\times\sqrt{0.4}=19.0\%\).
+\item \(200\times0.8\times(40/400)=16\) ETF shares.
+\item They all lose in a market crash, so the effective number of independent bets is small.
+\end{enumerate}
+\end{example}

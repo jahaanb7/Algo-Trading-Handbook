@@ -1,0 +1,132 @@
+\chapter{Undefined-Risk Strategies}
+
+\begin{idea}[The one idea of this chapter]
+Some option positions can lose far more than they could ever earn, or more than the account holds. Naked calls, naked puts, short straddles and ratio spreads belong to this group. They are explained here so you can recognize them, understand why professionals use them, and see why this book's bot is \emph{forbidden} from using them. Knowing what you are refusing is part of the specification.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+An insurer with no reserves, promising to cover any storm & A naked (uncovered) option writer & \S\ref{sec:naked}\\
+Insuring both rising and falling prices at once, and keeping the fees & A short straddle & \S\ref{sec:straddle}\\
+Selling more cover than you buy & A ratio spread & \S\ref{sec:ratio}\\
+The harbour master demanding a deposit from insurers & Margin & \S\ref{sec:margin}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch18_undefined.pdf}
+\caption{Profit at expiry per share of four undefined-risk positions, with prices as in Chapter~17. Each has a region where the loss keeps growing with no floor within the chart (and, for the naked call and the ratio spread, without limit above it).}
+\label{fig:undefined}
+\end{figure}
+
+\section{Naked options}
+\label{sec:naked}
+
+\begin{defn}[Definition: naked (uncovered) option]
+A \term{naked} option is one you have sold without owning the underlying (for a call) or holding cash set aside for the assignment (for a put), and without a protective option on the other side.
+\end{defn}
+
+\subsection{Naked call}
+
+Sell the 105 call for \$2.39. If the stock stays below 105 you keep \$239. If it rises to 150, you owe \(150-105=45\) per share, a loss of \(45-2.39=\$42.61\) per share (\$4{,}261 per contract), and the loss keeps growing without limit as the stock rises. The disclosure document states it directly: for the writer of an uncovered call the potential loss is unlimited \cite{odd2012}.
+
+\subsection{Naked put}
+
+Sell the 95 put for \$1.60. The loss is limited only by the stock falling to zero: \(95-1.60=\$93.40\) per share (\$9{,}340 per contract). It is bounded but huge.
+
+\begin{example}[Naked put in a crash]
+You sell ten 95 puts for \$1.60 (\$1{,}600 collected). A bad overnight event gaps the stock to 70 before you can react (Chapter~2's gap). You owe \(95-70=25\) per share on 1{,}000 shares: \(\$25{,}000\) loss less the \$1{,}600, so about \$23{,}400. You collected \$1{,}600 and lost about 15 times that.
+\end{example}
+
+\section{Short straddles and strangles}
+\label{sec:straddle}
+
+A \term{short straddle} sells a call and a put at the same strike and expiry. A \term{short strangle} sells an out-of-the-money call and an out-of-the-money put. You are betting the stock will not move much. In the Harbour: you sell insurance against both rising and falling prices and keep the fees if the water stays calm.
+
+\begin{example}[Short straddle]
+Sell the 100 call (\$4.49) and the 100 put (\$3.49): total \(\$7.98\), call it \$8.00 (\$800 per contract). Breakevens at \(100\pm8.00\), so 92 and 108. If the stock ends at 100, you keep all \$800. If it ends at 120 you lose \(20-8=\$12\) per share. At 70, you lose \(30-8=\$22\) per share. A move of just over 8\% in either direction in three months wipes out the premium.
+\end{example}
+
+Both a straddle and a strangle are short gamma and short vega, and long theta (Chapter~15). They profit from time passing and calm, and they lose from large moves and rising volatility. Chapter~20 shows the shape of the outcomes.
+
+\section{Ratio spreads}
+\label{sec:ratio}
+
+A \term{ratio spread} buys some options and sells a larger number at a further strike. A call ratio spread buys one 100 call and sells two 110 calls.
+
+\begin{example}[1-by-2 call ratio spread]
+Buy the 100 call (\$4.49), sell two 110 calls (\(2\times1.14=\$2.28\)): net debit \$2.21. At expiry the profit per share is \(\max(S-100,0)-2\max(S-110,0)-2.21\).
+\begin{itemize}
+\item At 100 or below: \(-\$2.21\) (the debit).
+\item At 110: \(10-2.21=+\$7.79\), the maximum profit.
+\item Above 110, profit falls by \$1 for each \$1 rise. It reaches zero at \(110+7.79=117.79\) and keeps falling without limit.
+\end{itemize}
+Above the upper breakeven you have one extra short call, which is a naked call.
+\end{example}
+
+\section{Why professionals use them, and why the bot does not}
+
+Selling naked or ratio positions earns the variance premium of Chapter~16 efficiently, with little capital tied up compared with the premium collected, and professionals with risk systems, large capital and fast hedging can manage the occasional large loss. For an hourly bot with a small paper-then-live account, the case against them is strong.
+\begin{itemize}
+\item \textbf{The loss is not bounded at entry}, so position sizing (Chapter~21) cannot be done by maximum loss.
+\item \textbf{Gaps defeat stops} (Chapter~2). The bot cannot exit between the close and the open.
+\item \textbf{The risk is concentrated in the tail}, which is exactly where Chapter~7 showed the normal model fails and where your backtest has the fewest observations (Chapter~8).
+\item \textbf{A single event can exceed the account.} A loss larger than the account is a debt to the broker.
+\end{itemize}
+
+\section{Margin}
+\label{sec:margin}
+
+\begin{defn}[Definition: margin requirement]
+The \term{margin requirement} on a short option position is the collateral your broker makes you hold against it, set by exchange and regulator rules and often raised by the broker. It is a deposit, not the maximum loss.
+\end{defn}
+
+Margin for uncovered options is a formula based on the option's price and its distance from the money, and it changes every day as prices move. When the account falls below it, the broker issues a \term{margin call} and may close positions without your consent, at whatever price the market gives. So margin is not a safety net: it is a trigger for forced selling. Because margin rules differ by broker and by account type, your bot must read the broker's current figures, not compute them.
+
+\begin{careful}[Margin is not risk]
+A small margin requirement on a naked option can make the trade look cheap. The deposit is a small fraction of what the position can lose. Never size or approve a trade by the margin it needs. Size it by its worst-case loss, which for these positions is not capped.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Forbid undefined risk in code.} If the worst-case loss of an order cannot be computed from the legs, the order is rejected. This is a hard rule, not a setting.
+\item \textbf{Reject short options without a long option or cash covering them.} Check at order construction and again against the broker's position data (Chapter~39).
+\item \textbf{Watch for accidental undefined risk.} An early-assigned short leg, a leg that expires while its protection does not, or a partially filled spread can leave a naked position (Chapter~19).
+\item \textbf{Alert on any net-short-gamma growth,} and never rely on margin numbers as a risk limit.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A naked call has unlimited potential loss. A naked put can lose nearly the strike. Short straddles, strangles and ratio spreads also have uncovered tails.
+\item Professionals use them to earn the variance premium, with capital and risk systems the bot does not have.
+\item Margin is a deposit that changes daily and can force closure. It is not a measure of the worst loss.
+\item The bot rejects any order with undefined maximum loss.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item You sell a call with strike 50 for \$2. What is your loss per share if the stock ends at 80?
+\item You sell a straddle at strike 100 for a total premium of \$9. What are the breakevens, and your loss at 125?
+\item You sell one 60 put for \$3. What is your maximum possible loss per contract?
+\item Why does a 1-by-2 call ratio spread have unlimited loss above its upper breakeven?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \((80-50)-2=\$28\) per share, \$2{,}800 per contract.
+\item Breakevens 91 and 109. At 125, loss \(=25-9=\$16\) per share (\$1{,}600).
+\item The stock can go to zero: \((60-3)\times100=\$5{,}700.\)
+\item Above the upper strike the two short calls lose twice as fast as the one long call gains, so net slope is \(-1\) per dollar, with no cap.
+\end{enumerate}
+\end{example}

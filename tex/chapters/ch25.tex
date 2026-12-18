@@ -1,0 +1,121 @@
+\chapter{Trend Following and Momentum}
+
+\begin{idea}[The one idea of this chapter]
+Prices that have been rising tend, on average, to keep rising for a while, and prices that have been falling tend to keep falling. Trend followers bet on that persistence and accept many small losses while waiting for a few large wins. The evidence is real, and the strategy is simple enough to understand completely, but it has long dry spells and occasional violent reversals.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Following a tide that has been coming in for weeks & Trend following, time-series momentum & \S\ref{sec:ts}\\
+Backing the boats that did best this season over those that did worst & Cross-sectional momentum & \S\ref{sec:xs}\\
+Averaging the last few days' water levels to smooth the chop & A moving average & \S\ref{sec:ma}\\
+The tide turning just after you commit & A whipsaw, a momentum crash & \S\ref{sec:whip}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Two kinds of momentum}
+
+\subsection{Time-series momentum}
+\label{sec:ts}
+
+\begin{defn}[Definition: time-series momentum]
+A \term{time-series momentum} (trend-following) rule looks at one asset's own past return and goes long if it was positive, short or flat if it was negative.
+\end{defn}
+
+Moskowitz, Ooi and Pedersen studied 58 liquid futures and currency contracts across equity indices, currencies, commodities and bonds. They found that each instrument's own past return over one to twelve months predicts its future return in the same direction, and that this partially reverses over longer horizons \cite{moskowitz2012}.
+
+\subsection{Cross-sectional momentum}
+\label{sec:xs}
+
+\begin{defn}[Definition: cross-sectional momentum]
+A \term{cross-sectional momentum} rule ranks many assets by past return and buys the best performers while selling (or avoiding) the worst, so the bet is on relative strength, not on the market's direction.
+\end{defn}
+
+Jegadeesh and Titman reported that strategies buying US stocks that had performed best over the previous 3 to 12 months and selling the worst generated significant abnormal returns over holding periods of 3 to 12 months \cite{jegadeesh1993}. It became one of the most studied patterns in finance.
+
+\section{A simple rule: the moving-average crossover}
+\label{sec:ma}
+
+\begin{defn}[Definition: simple moving average]
+The \(k\)-day \term{simple moving average (SMA)} is the mean of the last \(k\) closing prices. It smooths the day-to-day noise and lags the price.
+\end{defn}
+
+A \term{crossover} rule compares a fast average (few days) with a slow one (many days). Hold the asset while the fast average is above the slow one.
+
+\begin{example}[One decision]
+Closes on five days: 100, 102, 101, 105, 107. The 3-day SMA is \((101+105+107)/3=104.33\). The 5-day SMA is \((100+102+101+105+107)/5=103.00\). The fast average (104.33) is above the slow (103.00), so the rule says: hold.
+\end{example}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch25_trend.pdf}
+\caption{\emph{Simulated candles, not market data.} A constructed price path: 50 flat days, then 55 days of upward drift, then 55 days of downward drift, with daily noise. The shading marks when the 10-day average is above the 30-day average (the rule holds the asset). The rule was late into the rise and late out of the fall.}
+\label{fig:trend}
+\end{figure}
+
+In Figure~\ref{fig:trend}, the rule enters after the rise has begun and exits after the peak. That lag is the cost of confirming a trend: you never buy the bottom or sell the top, and give back a slice of each move. I built this path to contain trends, so it flatters the rule. In a series with no trend, the same rule would flip back and forth, as in the first 50 days.
+
+\section{Whipsaws and crashes}
+\label{sec:whip}
+
+\begin{defn}[Definition: whipsaw]
+A \term{whipsaw} is a signal that reverses soon after you act on it, so you buy, then sell lower, then buy higher again, losing a little each time.
+\end{defn}
+
+In sideways markets a trend rule is whipsawed, and the cost is the bid-ask spread (Chapter~2) paid on every flip. If each round trip costs 0.2\% and the rule flips 12 times a year, that is 2.4\% a year lost to costs alone, before any losses from being on the wrong side (the 0.2\% is an assumed figure for illustration). With options, where spreads are far wider (Chapter~12), the drag is larger.
+
+Momentum also has crashes. Daniel and Moskowitz showed that momentum strategies experience infrequent but severe losses that last for months, tending to occur in panic states, when the market has fallen and then rebounds sharply: the previous losers, which the strategy is short, rally violently \cite{danielmoskowitz2016}. A strategy that looks smooth for years can lose a large fraction of its gains in a few weeks.
+
+\subsection{The payoff shape}
+
+Trend following typically cuts losers quickly and lets winners run, so most trades lose a little and a few win a lot. This is the opposite of the short-volatility shape of Chapter~20 (many small wins, rare large losses). A reader who combines the two shapes sees why they are often held together, and why neither alone describes ``the market''.
+
+\section{Trends with options}
+
+A bot restricted to defined risk (Chapter~17) expresses a trend view with a \emph{debit spread}: a bull call spread in an uptrend, a bear put spread in a downtrend. The maximum loss is the debit, the gain is capped, and time decay works against you. A trend that arrives later than the option's expiry, or that moves more slowly than priced in, earns nothing. Option expiry sets a clock on a view that has no clock. Choose an expiry well beyond the horizon over which you expect the trend to play out, and treat theta (Chapter~15) as the cost of that choice.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Treat trend-following as a hypothesis to test,} not as a fact. Test the rule on your own data with costs (Chapters~34 to~36).
+\item \textbf{Use few parameters.} A crossover has two lengths. Searching dozens of length pairs is p-hacking (Chapter~8).
+\item \textbf{Count flips and their costs.} Report the number of trades per year and the net result after spreads.
+\item \textbf{Expect long flat or losing periods,} and size so you survive them (Chapters~21 and~24).
+\item \textbf{Prefer debit spreads for trend views,} with an expiry longer than the expected trend, and a rule for exiting before decay accelerates.
+\item \textbf{Watch for sharp reversals after panics.} A trend rule needs a stop, and a rebound filter after large drops.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Time-series momentum bets that an asset's past direction continues. Cross-sectional momentum bets on winners over losers.
+\item Both have documented support in the academic literature (1--12 month horizons).
+\item A moving-average crossover is the simplest rule. It lags, and whipsaws in sideways markets.
+\item Momentum has rare, severe crashes, typically after market panics.
+\item With options, a trend view uses a debit spread, and the time decay is the price.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Closes: 50, 52, 51, 49, 48. Compute the 3-day and 5-day SMAs. What does a ``hold while fast above slow'' rule say?
+\item A rule flips 20 times a year and each round trip costs 0.3\%. What is the yearly cost drag?
+\item What is the difference between time-series and cross-sectional momentum?
+\item Why does the rule in Figure~\ref{fig:trend} enter late?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item 3-day: \((51+49+48)/3=49.33\). 5-day: \((50+52+51+49+48)/5=50.0\). Fast is below slow, so the rule says: do not hold.
+\item \(20\times0.3\%=6\%\) a year.
+\item Time-series looks at one asset against its own past. Cross-sectional ranks many assets against each other.
+\item A moving average lags the price, and the fast average only crosses above the slow one after the price has already risen for a while.
+\end{enumerate}
+\end{example}

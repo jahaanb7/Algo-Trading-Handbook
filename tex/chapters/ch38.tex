@@ -1,0 +1,137 @@
+\chapter{Case Studies: How People Built Bots, and What Broke}
+
+\begin{idea}[The one idea of this chapter]
+History shows two kinds of stories: a few people found a real, narrow edge and protected it with discipline, and many more were ruined by leverage, by software failures, or by selling insurance against a storm that finally came. Seven cases follow. For each, the question is the same: what would the rules of this book have done? Facts here come from the sources cited, and where sources disagree or I could read only summaries, I say so.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A captain who found one reliable current and sailed only it & A narrow, tested edge (Thorp) & \S\ref{sec:thorp}\\
+A fleet that borrowed so much that one storm sank it & Leverage (LTCM) & \S\ref{sec:ltcm}\\
+A crew sent out with the wrong orders & A software failure (Knight) & \S\ref{sec:knightcase}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Edward Thorp: a narrow edge, measured}
+\label{sec:thorp}
+
+Thorp, a mathematician, first showed how card counting could beat blackjack, then turned to markets. With Sheen Kassouf he published \emph{Beat the Market} in 1967, describing how to hedge warrants and convertible securities against the stock \cite{thorpkassouf1967}. His fund, which began in 1969 as Convertible Hedge Associates and later became Princeton Newport Partners, traded such hedged positions until it closed in the late 1980s. Thorp has written that he used an options-pricing formula to find mispriced warrants before the Black--Scholes paper appeared, but that is largely his own account, and I found no independent confirmation \cite{thorp2017}. Reported returns of the fund differ between sources, so I do not quote one.
+
+What the story shows, and what is well documented: the strategy was \emph{hedged} (positions were neutral to the direction of the stock, like the delta-hedging of Chapter~28), small relative to the market, and sized by the Kelly reasoning of Chapter~21, which Thorp also wrote about \cite{thorp2006}. The edge came from pricing something carefully when others did not. It faded once the formulas became widely known.
+
+\textbf{Rule of this book:} an edge needs a reason it exists and a reason it persists, and it has a shelf life.
+
+\section{Renaissance Technologies: what success looks like, and why it is no guide}
+\label{sec:ren}
+
+Renaissance's Medallion fund, run by a mathematician and a team of scientists, is the most successful quantitative fund on record by reported returns. Zuckerman's account reports average annual returns of about 66\% before fees and 39\% after fees for 1988 to 2018 \cite{zuckerman2019}. Those are reported arithmetic averages, not audited. Compounding the same yearly numbers gives a lower figure, and one paper argues that the compounded return before fees is well below the headline average. The fund is closed to outsiders and is kept small.
+
+Two lessons. First, that kind of result needs vast data, huge numbers of small, weak, short-lived signals, extreme attention to costs and a very large team. None of that carries down to an hourly bot with one person and free data. Second, even this fund keeps its capital \emph{small}: edges of this kind do not scale, which is Chapter~29's point about capacity.
+
+\textbf{Rule of this book:} do not use the best outlier as the benchmark for your expectations. Survivorship bias (Chapter~33) applies to stories as well as data.
+
+\section{Long-Term Capital Management, 1998: leverage}
+\label{sec:ltcm}
+
+LTCM was a hedge fund staffed by famous academics and traders, which took small, supposedly safe price differences between related bonds and magnified them with heavy borrowing. In 1998, after the Russian government's default, markets moved in ways its models treated as extremely unlikely, correlations between its many positions rose together, and positions could not be sold without moving prices. The GAO reported that the fund lost almost 90 percent of its capital between January and September 1998, and the Federal Reserve Bank of New York coordinated a rescue by private firms in September 1998 \cite{gao2000}. The President's Working Group, in its April 1999 report, concluded that the policy challenge was to constrain excessive leverage and that market discipline was the best defence \cite{pwg1999}. Lowenstein's book gives the full narrative \cite{lowenstein2000}.
+
+The patterns match Chapters~7, 22 and~24: fat tails, correlations that rise in a crisis, losses that arrive from a position that is too large for a bad day, and positions that cannot be exited at the model's price.
+
+\textbf{Rule of this book:} no leverage beyond the defined maximum loss, stressed correlations, and a worst-case plan that assumes the exit is not available.
+
+\section{The flash crash, 6 May 2010}
+\label{sec:flash}
+
+On 6 May 2010, US stock indices fell sharply within minutes and recovered most of the loss soon after: the Dow Jones index fell almost 1,000 points (998.5 on the day) in a few hours. The joint SEC and CFTC staff report found that a large automated sell program in index futures (75,000 E-Mini contracts, about \$4.1 billion, according to the summaries I read) set off a cascade of selling across connected markets, and emphasized the interconnection of futures and stock markets \cite{secflash2010}. Some trades executed at prices far from fair value. The report did not blame one firm alone, and commentators note it would be an overstatement to say a single seller caused the event.
+
+For a trader: this is the textbook case of why \textbf{market orders and stop orders are dangerous} in a thin market (Chapter~2), and why defined-risk positions with limit orders matter. A resting stop became a market order that filled at an awful price.
+
+\textbf{Rule of this book:} use limit orders, never rely on a stop as protection, and expect that prices can be meaningless for minutes.
+
+\section{Knight Capital, 2012: software}
+\label{sec:knightcase}
+
+Chapter~24 described this case: a deployment error led Knight's router to send more than four million orders in 45 minutes against only 212 customer orders, and the firm lost over \$460 million, according to summaries of the SEC order \cite{secknight2013}. No trading idea was wrong. The code was.
+
+\textbf{Rule of this book:} rate limits, size limits, a kill switch outside the order loop, a deployment checklist, and morning reconciliation (Chapters~24, 39 and~41).
+
+\section{The 2018 volatility product collapse}
+\label{sec:volmag}
+
+On 5 February 2018 the VIX index rose by about 115\% in one day, its largest one-day increase on record, according to ETF.com's report. Exchange-traded notes that were designed to deliver the \emph{inverse} of short-term VIX futures returns, popular with investors who had earned steady gains for years from falling volatility, lost nearly all of their value. Sources give different loss figures for the largest one, from 84\% (the BIS) to 92--96\% (press reports), which may reflect different measures. The issuer, Credit Suisse, declared an acceleration event because the product's indicative value fell by 80\% or more in one day, and redeemed the notes early. The BIS analysis attributes part of the move to leveraged \emph{long}-volatility products that had to buy VIX futures at the close to rebalance, which pushed futures higher and amplified the spike \cite{bisvol2018}.
+
+This is Chapter~20's short-volatility payoff in the real world: years of steady gains, then a one-day wipe-out. It also shows that a product's \emph{structure} (daily rebalancing, issuer termination rights) can be a risk separate from the market.
+
+\textbf{Rule of this book:} do not sell volatility without defined risk, read the product's terms, and test the strategy through February 2018, March 2020 and 2008.
+
+\section{Retail bots and retail traders}
+\label{sec:retail}
+
+What does the evidence say about ordinary traders? Barber and Odean found that households that trade the most earn the lowest net returns, because of costs and poor timing \cite{barberodean2000}. Chague, De-Losso and Giovannetti, studying Brazilian equity-futures day traders, report that 97\% of those who persisted for more than 300 days lost money (a working-paper result, from the abstract) \cite{chague2020}. Bryzgalova, Pavlova and Sikorskaya found that retail option traders lose on average, with large spreads a major cause \cite{bryzgalova2023}. Zero-days-to-expiry options now make up a record share of index option volume (Chapter~12).
+
+I did not find independent, audited evidence of a retail options bot with sustained profits after costs, and did not look for marketing claims. In the absence of verified records, assume that sold ``trading bots'' are not an edge, and that the failure rate is high.
+
+\textbf{Rule of this book:} be your own skeptic. Assume you are in the losing majority until paper trading, then small live trading, shows otherwise.
+
+\section{What the cases share}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.4cm}p{3.7cm}p{6.5cm}}
+\toprule
+Case & What broke & Safeguard in this book\\
+\midrule
+Thorp & (Success: a narrow, hedged edge) & Hypothesis, hedging, Kelly sizing (Ch.~21)\\
+Renaissance & (Outlier: not replicable) & Sceptical expectations (Ch.~35)\\
+LTCM & Leverage and correlation & Defined risk, stressed correlation (Ch.~22, 24)\\
+Flash crash & Thin liquidity, stops & Limit orders, defined risk (Ch.~2, 36)\\
+Knight & Software deployment & Kill switch, limits, reconciliation (Ch.~24, 41)\\
+2018 volatility & Short volatility, product design & Defined risk, read the terms (Ch.~18, 20)\\
+Retail & Costs, overtrading & Cost model, paper gate (Ch.~36, 37)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{State the edge and why it should persist,} and plan for it to fade.
+\item \textbf{No leverage beyond defined, small maximum losses,} with stressed correlations.
+\item \textbf{Limit orders only,} and no reliance on stops.
+\item \textbf{Treat software as the most likely cause of ruin,} and build controls accordingly.
+\item \textbf{Test through the worst periods on record,} and add a worse one.
+\item \textbf{Assume you are in the losing majority} until your own paper and small live records show otherwise.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Thorp's story: a hedged, measured, narrow edge. Renaissance: an outlier and no guide.
+\item LTCM: leverage and correlations that rose together. The 2010 flash crash: thin liquidity and stops. Knight: software. 2018: short-volatility structure.
+\item Retail evidence: most active traders lose, and costs are a main reason.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Which case shows a loss with no wrong idea, only a wrong deployment?
+\item Why is the Medallion figure a poor benchmark for your bot?
+\item What did the flash crash teach about stop orders?
+\item In 2018, why was a daily-rebalanced inverse volatility note especially fragile?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Knight Capital (2012).
+\item It is a reported, unaudited, closed-fund average with vast data and capacity limits, and survivorship bias makes outliers look typical.
+\item A stop becomes a market order, which can fill at a terrible price when liquidity vanishes.
+\item A one-day jump of more than 100\% in volatility can wipe out an inverse product, and the terms let the issuer terminate it when its value falls sharply.
+\end{enumerate}
+\end{example}

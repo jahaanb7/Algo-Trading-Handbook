@@ -1,0 +1,150 @@
+\chapter{Payoff Diagrams and Profit at Expiry}
+
+\begin{idea}[The one idea of this chapter]
+A payoff diagram is a picture of what one option position earns or loses at expiry, for every possible price of the underlying. You can read nearly all of options strategy off these pictures: where you profit, where you lose, how much at most, and where you break even. Two of the four basic shapes have a capped loss, and two do not. That one fact organizes the rest of the book.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A chart of what the ticket or policy pays on the last day & A payoff diagram & \S\ref{sec:payoff}\\
+The crate price at which your fee is just recovered & The breakeven price & \S\ref{sec:payoff}\\
+Holding crates and also writing tickets on them & A covered position & \S\ref{sec:combine}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Reading a payoff}
+\label{sec:payoff}
+
+Let \(S_T\) be the underlying's price at expiry, \(K\) the strike and \(p\) the premium per share. The value at expiry of one option is its intrinsic value (Chapter~12). Subtract or add the premium to get profit.
+
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+Position & Value at expiry & Profit per share\\
+\midrule
+Long call & \(\max(S_T-K,0)\) & \(\max(S_T-K,0)-p\)\\
+Long put & \(\max(K-S_T,0)\) & \(\max(K-S_T,0)-p\)\\
+Short call & \(-\max(S_T-K,0)\) & \(p-\max(S_T-K,0)\)\\
+Short put & \(-\max(K-S_T,0)\) & \(p-\max(K-S_T,0)\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The short positions are mirror images of the long ones: one side's gain is exactly the other side's loss, so options are a \term{zero-sum game} before costs. The long and short sides of the same contract have payoffs that sum to zero at every price.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch13_payoffs.pdf}
+\caption{Profit at expiry of the four basic positions, per share, with strike 100 and an illustrative premium of \$4. Green is profit, orange is loss. Time before expiry is ignored (Chapter~14 prices it).}
+\label{fig:payoffs}
+\end{figure}
+
+\begin{example}[The long call, price by price]
+Buy one call, strike \$100, premium \$4, so the cost is \(4\times100=\$400\).
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+\(S_T\) & Value & Profit per share & Profit per contract\\
+\midrule
+90 & 0 & \(-4\) & \(-\$400\)\\
+100 & 0 & \(-4\) & \(-\$400\)\\
+104 & 4 & 0 & \$0\\
+110 & 10 & \(+6\) & \(+\$600\)\\
+130 & 30 & \(+26\) & \(+\$2{,}600\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Below the strike you lose the whole premium and no more. Above breakeven, \(K+p=\$104\), profit grows dollar for dollar with the stock, with no ceiling. In the Harbour: if the crates stay cheap you lose the ticket fee and nothing else; if they soar you are buying at \$100 what everyone else pays \$130 for.
+\end{example}
+
+\subsection{Breakevens}
+
+The \term{breakeven price} is where profit is exactly zero at expiry. It is \(K+p\) for a call buyer or call seller, and \(K-p\) for a put buyer or put seller. Note that the stock must move \emph{beyond} the strike by the premium just for the buyer to get the fee back, and that the move is measured from the strike, not from today's price.
+
+\begin{example}[How far does the stock have to move?]
+The stock is at \$103. You buy the \$105 call for \$1.70. Breakeven is \(105+1.70=\$106.70\), which is \(106.70/103-1=3.6\%\) above today's price, within, say, a month. An option buyer is paying for a move of at least that size.
+\end{example}
+
+\section{Long versus short: the shape of the risk}
+
+The four positions fall into two families.
+
+\begin{itemize}
+\item \textbf{Buying} (long call, long put): loss capped at the premium, profit potentially large. You pay a small price with a small chance of a big win. The distribution of your outcomes is \emph{positively skewed} (Chapter~7).
+\item \textbf{Selling} (short call, short put): profit capped at the premium, loss potentially large (unlimited for a short call, \(K-p\) per share for a short put if the stock goes to zero). Most of the time you win a little, occasionally you lose a lot: \emph{negatively skewed}.
+\end{itemize}
+
+\begin{careful}[Win rate hides the shape]
+A short out-of-the-money option wins most of the time because it expires worthless most of the time, which feels like skill. Chapter~7's ``pennies in front of a steamroller'' example showed how a high win rate and a negative average can coexist. Always look at the whole payoff, not the frequency of winning.
+\end{careful}
+
+\section{Combining positions}
+\label{sec:combine}
+
+Payoffs of several positions add. If you hold the stock and also write a call, your profit at expiry is the stock's profit plus the short call's profit. Adding a position adds its diagram to the old one, point by point. All of Chapter~17's strategies are built this way.
+
+\begin{example}[Adding two payoffs]
+Own 100 shares bought at \$100 and sell one \$105 call for \$2.00 (a \emph{covered call}). At expiry:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+\(S_T\) & Stock profit & Short call profit & Total per share\\
+\midrule
+90 & \(-10\) & \(+2.00\) & \(-8.00\)\\
+100 & 0 & \(+2.00\) & \(+2.00\)\\
+105 & \(+5\) & \(+2.00\) & \(+7.00\)\\
+115 & \(+15\) & \(2-10=-8.00\) & \(+7.00\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Above \$105 the stock's gains are given away to the call holder, so profit is capped at \$7.00. Below, you lose \$2 less than a plain stock owner. You traded the upside for a fee.
+\end{example}
+
+\section{The picture is only the end of the story}
+
+A payoff diagram describes the \emph{last day}. Before expiry, the option is worth more than the diagram says (it still has time value), and its value moves with time, volatility and the stock. Chapter~14 prices that value, and Chapter~15 shows how it changes. A bot that holds positions for days or weeks lives in that middle region, not at expiry.
+
+Also, a payoff diagram has no probabilities on it. A steep payoff far from today's price may look attractive but be almost impossible to reach. The probabilities come from the distribution of the underlying (Chapter~7) or, risk-adjusted, from option prices (Chapter~14).
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Compute maximum loss, maximum gain and breakevens before any order.} The bot should refuse a structure whose maximum loss is undefined or above its limit.
+\item \textbf{Work in dollars per contract.} Multiply per-share results by 100 and by the number of contracts.
+\item \textbf{Describe every strategy by its payoff function,} and log the breakeven as a percentage move.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Profit at expiry of a long call is \(\max(S_T-K,0)-p\), and similarly for the other three positions.
+\item Breakeven is \(K+p\) for calls and \(K-p\) for puts.
+\item Buyers have limited loss, sellers have limited gain. Short calls have unlimited loss.
+\item Payoffs of combined positions add. Win rate is not a measure of quality.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item You buy a put with strike 50 for \$2. Find the profit at \(S_T=40\), at \(S_T=48\), at \(S_T=55\), and the breakeven.
+\item You sell a call with strike 80 for \$3. What is your profit at \(S_T=75\) and at \(S_T=90\)?
+\item You sell a put with strike 60 for \$2.50. What is your worst-case loss per contract?
+\item You own stock bought at \$50 and buy a put with strike 48 for \$1 (a protective put). What is the maximum loss per share?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item At 40: \(10-2=+\$8\). At 48: \(2-2=0\). At 55: \(-\$2\). Breakeven \(50-2=\$48\).
+\item At 75: \(+\$3\). At 90: \(3-10=-\$7\).
+\item The stock can fall to zero: loss \(=60-2.50=\$57.50\) per share, \(\$5{,}750\) per contract.
+\item The put guarantees a sale at 48, so the loss is \((50-48)+1=\$3\) per share, whatever happens.
+\end{enumerate}
+\end{example}

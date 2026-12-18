@@ -1,0 +1,169 @@
+\chapter{Returns: Measuring Gains and Losses}
+
+\begin{idea}[The one idea of this chapter]
+Prices are awkward to compare, because a \$1 move means one thing for a \$10 stock and another for a \$500 stock. A \emph{return} measures change as a fraction of where you started, so it works for any asset and any amount of money. Nearly every formula in this book is written in returns, so the exact definition matters, and so do the traps in averaging and annualizing them.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{4.0cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The water level at the quay & The price of an asset & \S\ref{sec:simple}\\
+How high a wave rose compared with where it began & A return & \S\ref{sec:simple}\\
+How choppy the water is & Volatility & \S\ref{sec:annual}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Simple returns}
+\label{sec:simple}
+
+\begin{defn}[Definition: simple return]
+If an asset costs \(P_0\) at the start and is worth \(P_1\) at the end, its \term{simple return} is
+\[
+R=\frac{P_1-P_0}{P_0}=\frac{P_1}{P_0}-1 .
+\]
+If it paid a dividend \(D\) in the period, the \term{total return} adds it: \(R=(P_1+D-P_0)/P_0\) (Chapter~4).
+\end{defn}
+
+\begin{example}[A \$3 gain]
+A share goes from \$50 to \$53. The simple return is \((53-50)/50=0.06=6\%\). If the share had paid a \$0.50 dividend, the total return would be \((53+0.50-50)/50=7\%\).
+\end{example}
+
+Simple returns are easy to read, and they give the right answer for \emph{one} period. Over several periods they do not add. They multiply. If you earn \(R_1\) and then \(R_2\), your money grows by the factor \((1+R_1)(1+R_2)\).
+
+\begin{example}[Up 10\%, then down 10\%]
+\(\$100\to\$110\to\$99\). You did not break even. Adding the returns would say \(+10\%-10\%=0\%\), but the true result is \(1.10\times0.90-1=-1\%\).
+\end{example}
+
+\section{Log returns}
+
+The multiplication problem disappears if we take logarithms, because \(\ln(ab)=\ln a+\ln b\).
+
+\begin{defn}[Definition: log return]
+The \term{log return} (or continuously compounded return) over a period is
+\[
+r=\ln\frac{P_1}{P_0}=\ln(1+R).
+\]
+\end{defn}
+
+Log returns \emph{add} across periods: \(\ln(P_2/P_0)=\ln(P_1/P_0)+\ln(P_2/P_1)\). The total over a year is just the sum of the daily or hourly log returns, which makes the statistics of Chapters~7 to~10 much easier.
+
+\begin{example}[The same trip in both languages]
+Up 10\% then down 10\%: \(\ln1.10=0.0953\), \(\ln0.90=-0.1054\), sum \(-0.0100\). Exponentiating, \(e^{-0.0100}=0.990\), so the money is at 99\%, matching the \(-1\%\) above.
+\end{example}
+
+For small returns the two measures are nearly the same, because \(\ln(1+R)=R-R^2/2+\cdots\). Take \(R=0.10\): the log return is \(0.0953\), close to \(0.10-0.005=0.095\). For large moves they differ, as the left panel of Figure~\ref{fig:returns} shows.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch06_returns.pdf}
+\caption{Left: the log return is close to the simple return near zero and smaller for large gains, and much more negative for large losses. Right: a 50\% gain followed by a 50\% loss leaves you with \$75, not \$100.}
+\label{fig:returns}
+\end{figure}
+
+\begin{careful}[Log returns break at a total loss]
+An option bought for \$2 that expires worthless has a simple return of \(-100\%\) and a log return of \(\ln 0\), which is minus infinity. Option positions can also move \(+300\%\) in a day. For options, your bot should track \emph{dollar profit and loss} and \emph{return on capital at risk}, and use log returns only for the underlying stock or ETF.
+\end{careful}
+
+\section{Averaging returns: the volatility drag}
+
+Suppose a strategy earns \(+50\%\) one year and \(-50\%\) the next. The \term{arithmetic mean} return is \((50-50)/2=0\%\). But \$100 became \$150, then \$75: you lost 25\%. The measure that matches what you earned is the \term{geometric mean}, the constant per-period return that gives the same final result:
+\[
+\bar R_g=\Bigl(\prod_{i=1}^{n}(1+R_i)\Bigr)^{1/n}-1 .
+\]
+Here it is \((1.5\times0.5)^{1/2}-1=\sqrt{0.75}-1=-13.4\%\) per year. Check: \(100\times0.866\times0.866=75\).
+
+The geometric mean is always lower than the arithmetic mean when returns vary. A good rule of thumb for the gap is
+\[
+\bar R_g\;\approx\;\bar R_a-\tfrac12\sigma^2 ,
+\]
+where \(\sigma\) is the standard deviation of the returns (defined in Chapter~7). The amount \(\tfrac12\sigma^2\) is called the \term{volatility drag}. In the example, \(\sigma=50\%\), so the drag is \(0.5\times0.25=12.5\%\), close to the exact \(13.4\%\). Chapter~10 derives the same \(\mu-\sigma^2/2\) from Brownian motion.
+
+\begin{idea}[Why this matters for a bot]
+Two strategies with the same average return are not equal: the choppier one grows more slowly. Always judge a strategy by its geometric (compound) growth rate and by how bumpy it is, never by the average alone.
+\end{idea}
+
+\section{Annualizing and volatility}
+\label{sec:annual}
+
+To compare a strategy tested on hourly bars with another tested on daily bars, express both on the same yearly scale. We use the convention that the US stock market has about \(252\) trading days a year.
+
+\begin{defn}[Definitions: volatility, annualized]
+The \term{volatility} of an asset is the standard deviation of its returns (a measure of how spread out they are, defined in Chapter~7). It is almost always quoted \term{annualized}, meaning rescaled to a one-year horizon.
+\end{defn}
+
+If daily log returns are independent with mean \(\mu_d\) and standard deviation \(\sigma_d\), then over \(T=252\) days the means add and the \emph{variances} add:
+\[
+\mu_{\text{year}}=252\,\mu_d,\qquad \sigma_{\text{year}}=\sqrt{252}\,\sigma_d .
+\]
+The \(\sqrt{\ }\) arises because variance (the square of the standard deviation) grows in proportion to time. This ``square-root-of-time'' rule is the most used scaling in finance.
+
+\begin{example}[From daily to yearly]
+A stock has a daily volatility of 1\%. Annualized: \(1\%\times\sqrt{252}=1\%\times15.87=15.9\%\). A stock with annual volatility 30\% has daily volatility \(30/15.87=1.9\%\).
+\end{example}
+
+For an hourly bot there are about seven bars a day (Chapter~2), so about \(252\times7=1{,}764\) bars per year. If hourly returns are independent, hourly volatility is the daily figure divided by \(\sqrt7\).
+
+\begin{careful}[The square-root rule assumes independence]
+It fails when returns are correlated through time or when volatility itself moves (Chapter~9). It also ignores the overnight gap: the move from yesterday's close to today's open is not an hour of trading, it is a whole night of news. Measure hourly volatility directly from your bars, and do not infer it from daily numbers.
+\end{careful}
+
+\section{Return per unit of risk: the Sharpe ratio}
+
+A strategy that earned 10\% with huge swings is not obviously better than one that earned 6\% quietly. The \term{Sharpe ratio} divides the reward by the bumpiness \cite{sharpe1966,sharpe1994}:
+\[
+\text{Sharpe}=\frac{\text{mean return}-\text{risk-free rate}}{\text{standard deviation of returns}},
+\]
+where the \term{risk-free rate} is what you could earn with almost no risk (a short-term government bill). The ratio is quoted for a year. If you compute it from daily numbers, multiply by \(\sqrt{252}\), because the mean scales with \(252\) and the standard deviation with \(\sqrt{252}\).
+
+\begin{example}[A Sharpe ratio from daily data]
+A strategy averages \(0.06\%\) a day above the risk-free rate, with a daily standard deviation of \(1\%\). The daily ratio is \(0.06\), and the annual Sharpe ratio is \(0.06\times15.87\approx0.95\).
+\end{example}
+
+\begin{careful}[A Sharpe ratio is an estimate, not a fact]
+A ratio computed from two years of data is itself noisy. Chapter~8 shows how many years you need before a Sharpe ratio of 0.5 is distinguishable from luck (about 16), and Chapter~35 gives the corrected version used to compare many tried strategies.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Store prices, compute returns.} Keep raw (and adjusted, Chapter~4) prices. Derive returns in code so the definition is explicit.
+\item \textbf{Use log returns for the underlying, dollar P\&L for options.}
+\item \textbf{Report compound growth, not the average.} Show the geometric mean next to the arithmetic mean.
+\item \textbf{Annualize with the correct factor.} State it: 252 days, about 7 hourly bars per day, so 1{,}764 bars per year.
+\item \textbf{Never add simple returns across periods.} Add log returns, or multiply \(1+R\).
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Simple return \(R=P_1/P_0-1\) is right for one period and multiplies across periods. Log return \(r=\ln(P_1/P_0)\) adds across periods.
+\item Averages mislead: \(+50\%\) then \(-50\%\) loses 25\%. The geometric mean is lower than the arithmetic by about \(\sigma^2/2\).
+\item Volatility is the standard deviation of returns, annualized by \(\sqrt{252}\) from daily numbers if returns are independent.
+\item The Sharpe ratio is reward per unit of risk, annualized by \(\sqrt{252}\) from daily data.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A stock goes from \$80 to \$92. Find the simple and log returns.
+\item A strategy returns \(+20\%,-20\%,+20\%,-20\%\) in four years. What is \$100 worth at the end, and what is the geometric mean return per year?
+\item A stock has daily volatility 1.2\%. What is its annualized volatility?
+\item Hourly volatility is 0.4\%, with seven independent bars per day. What is the daily volatility?
+\item A strategy earns 0.04\% a day above the risk-free rate with daily standard deviation 0.8\%. What is its annual Sharpe ratio?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(R=12/80=15\%\); \(r=\ln1.15=13.98\%\).
+\item \(100\times1.2\times0.8\times1.2\times0.8=\$92.16\). Geometric mean \(=0.9216^{1/4}-1=0.9798-1=-2.0\%\) a year (the arithmetic mean is 0\%).
+\item \(1.2\%\times15.87=19.0\%\).
+\item \(0.4\%\times\sqrt7=1.06\%\).
+\item Daily ratio \(0.04/0.8=0.05\); annual \(0.05\times15.87=0.79\).
+\end{enumerate}
+\end{example}

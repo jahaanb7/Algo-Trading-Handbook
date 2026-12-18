@@ -1,0 +1,129 @@
+\chapter{Monitoring and the Daily Summary Report}
+
+\begin{idea}[The one idea of this chapter]
+A bot that runs unattended needs two kinds of reporting: alerts that interrupt you when something is wrong, and a daily summary that lets you check, in two minutes, that everything is as expected. The summary matters more than it sounds. It is how you notice that the bot has quietly stopped, drifted from the broker's books, or is taking more risk than intended. The design principle is that a silent bot is not a healthy bot.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The lookout's bell for a squall & An alert & \S\ref{sec:alerts}\\
+The harbour master's evening report & The daily summary & \S\ref{sec:daily}\\
+A lantern that must be lit every hour or the watch is called & A heartbeat & \S\ref{sec:alerts}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What to monitor}
+
+Group the signals into four kinds.
+\begin{itemize}
+\item \textbf{Health:} did every scheduled cycle run? How long did it take? Any errors, retries, data gaps, rejected orders, restarts?
+\item \textbf{Books:} did bot and broker agree on positions and cash at each reconciliation (Chapter~39)?
+\item \textbf{Risk:} account value, drawdown, open risk against the limits, net Greeks, nearest expiry, any position near its short strike (Chapters~15 and~19).
+\item \textbf{Performance and fit:} profit and loss, number of trades, win rate and fills against the model: slippage versus the cost model (Chapter~36), results versus what the backtest gives for the same days (Chapter~37).
+\end{itemize}
+
+\section{Alerts}
+\label{sec:alerts}
+
+An \term{alert} is a message sent immediately because a human should look now. Too many alerts are ignored, so reserve them for what matters.
+
+\begin{center}
+\small
+\begin{tabular}{p{4.0cm}p{5.3cm}p{4.0cm}}
+\toprule
+Event & Why it matters & Severity\\
+\midrule
+Kill switch triggered & Trading has stopped & Critical\\
+Books mismatch & Unknown position or cash & Critical\\
+Heartbeat missing & Bot may be down & Critical\\
+Drawdown near its halt level & Approaching a stop & Warning\\
+Order rejected or error spike & Plumbing problem & Warning\\
+Data stale or gap & No trading possible & Warning\\
+Assignment or early exercise & Position changed (Chapter~19) & Warning\\
+Cycle skipped (holiday, sleep) & Expected or unexpected? & Info\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Delivery: a push to your phone, or an email, from a process other than the bot (the kill switch's, Chapter~41), so that a crashed bot can still tell you. A \term{heartbeat} is a message the bot sends every cycle to the monitor; if it stops, the monitor raises the alert. Check also the opposite failure: if the \emph{monitor} fails, you hear nothing, so the daily summary should also arrive as a message you expect, and its absence is itself the alarm.
+
+\section{The daily summary}
+\label{sec:daily}
+
+Sent after the close, every trading day, even when nothing happened. A fixed layout lets you scan it fast.
+
+\begin{center}
+\small
+\begin{tabular}{p{3.2cm}p{10.0cm}}
+\toprule
+Section & Contents\\
+\midrule
+Header & Date, mode (PAPER or LIVE), code version, configuration hash\\
+Health & Cycles run against cycles expected, errors, restarts, data gaps\\
+Books & Reconciliation result at each check, with any differences\\
+Account & Start and end value, day's profit and loss, drawdown from peak, distance to the halt\\
+Positions & Each open position: structure, expiry, maximum loss, current value, distance of the underlying to the short strikes\\
+Greeks & Net beta-weighted delta, gamma, theta, vega (Chapters~15 and~22)\\
+Activity & Orders sent, filled, cancelled, rejected, with slippage against the model\\
+Risk use & Open risk and daily loss against limits, in percent of each limit\\
+Events ahead & Expiries, earnings and rate-decision dates in the next 10 days; dividends\\
+Notes & Anything the bot flagged and the reason a trade was skipped\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{example}[A short summary, made up for illustration]
+\textsf{2026-12-18 PAPER v0.3 cfg 9f2c. Cycles 7/7, errors 0. Books OK x2. Account 10{,}000 start, 10{,}041 end (+\$41), drawdown 2.1\% (halt at 12\%). Positions: 2 (SPY 95/90 put spread, exp 01-16, max loss \$398 each, underlying 3.8\% above short strike). Net delta +12 SPY-equivalent shares, vega \(-\$31\). Orders: 1 sent, 1 filled, slippage \(+\$0.02\) vs model. Risk use: open risk 8.0\% of the 10\% limit. Ahead: FOMC 12-19. Skipped: QQQ spread, spread wider than limit.}
+\end{example}
+
+\section{Weekly and monthly reviews}
+
+The daily summary shows the present. A weekly review compares to the backtest and the cost model, and lists skipped trades. A monthly review asks the hard questions of Chapter~37: are results within the expected range, are costs as modelled, has any limit been close to breaking, and have the stop criteria been touched? Write the answers down. It is the habit that turns a bot into an experiment.
+
+\section{Dashboards}
+
+A simple static page or a message is enough. A live dashboard is nice, but it is one more thing to maintain and secure. Start with the summary.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Send the summary every trading day,} including quiet ones, and treat a missing summary as an alarm.
+\item \textbf{Alert only on what needs action,} with three levels, delivered by a process outside the bot.
+\item \textbf{Include mode, version and configuration hash} in every report.
+\item \textbf{Show risk use as a percentage of each limit,} so approaching a limit is visible.
+\item \textbf{Review weekly and monthly against the backtest and cost model,} and write down the conclusions.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Monitor health, books, risk and fit to the model.
+\item Alerts are for urgent matters, sent from outside the bot. A missing heartbeat is critical.
+\item The daily summary has a fixed layout and is sent even on quiet days.
+\item Reviews against the backtest turn the bot into a controlled experiment.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item The daily summary does not arrive. What should you assume?
+\item Why should the heartbeat monitor not be part of the bot?
+\item The summary shows slippage \(+\$0.15\) per spread against a model of \(+\$0.05\). What does it suggest?
+\item Open risk is 9.5\% against a 10\% limit. What is the most useful way to show it?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item That something is wrong with the bot or the reporting, and check it, rather than assume all is quiet.
+\item If the bot crashes, a monitor inside it dies too and nobody is told.
+\item Costs are higher than modelled, so backtest results are too optimistic and the cost model must be revised.
+\item As 95\% of the limit, flagged as a warning, so the approach is obvious.
+\end{enumerate}
+\end{example}

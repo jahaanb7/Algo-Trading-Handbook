@@ -1,0 +1,97 @@
+\chapter{Reinforcement Learning: The Idea, and Why It Is Hard to Trust}
+
+\begin{idea}[The one idea of this chapter]
+Reinforcement learning (RL) trains a program by trial and reward instead of by examples: it acts, sees the outcome, and adjusts. That is a natural fit for trading, where the real goal is a sequence of decisions that makes money, not a single prediction. It is also one of the easiest ways to fool yourself, because the program will find and exploit every flaw in your simulator. This chapter explains the idea in plain terms and lists the reasons to hold off.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A young captain learning by trips, keeping what paid off & An agent learning from rewards & \S\ref{sec:rlidea}\\
+The captain's view of the harbour on the morning of a trip & The state & \S\ref{sec:rlidea}\\
+Which boat to send, how many crates to stake & The action & \S\ref{sec:rlidea}\\
+The profit or loss at the end of the trip & The reward & \S\ref{sec:rlidea}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The idea}
+\label{sec:rlidea}
+
+\begin{defn}[Definitions: agent, state, action, reward, policy]
+In reinforcement learning an \term{agent} repeatedly observes the \term{state} of an environment, chooses an \term{action}, and receives a \term{reward}, after which the state changes. The rule the agent uses to pick actions from states is its \term{policy}. The agent tries to maximize the total reward over time \cite{suttonbarto2018}.
+\end{defn}
+
+For a trading bot: the state could be recent returns, implied volatility, the current positions and the account's drawdown. Actions could be ``hold'', ``open this spread'', ``close it''. The reward could be the change in account value, possibly adjusted for risk. The policy is the bot.
+
+A basic method is \term{Q-learning}. It keeps a table \(Q(s,a)\), an estimate of the total future reward from taking action \(a\) in state \(s\) and acting well afterwards, and updates it after each step:
+\[
+Q(s,a)\leftarrow Q(s,a)+\alpha\Big[r+\gamma\max_{a'}Q(s',a')-Q(s,a)\Big].
+\]
+Here \(\alpha\) is the learning rate, \(\gamma\) (between 0 and 1) discounts later rewards, \(r\) is the reward just received and \(s'\) is the next state.
+
+\begin{example}[One update]
+\(Q(s,a)=0\) so far. The action earns \(r=1\) and the best value available in the next state is \(\max Q(s',a')=0.5\). With \(\alpha=0.1\) and \(\gamma=0.9\): \(Q\leftarrow0+0.1[1+0.9\times0.5-0]=0.1\times1.45=0.145\). The estimate moves a tenth of the way toward the target of 1.45. After thousands of such steps, the table settles on which actions are worth taking.
+\end{example}
+
+Real problems have too many states for a table, so neural networks are used to approximate \(Q\) or the policy (``deep'' RL). Moody and Saffell proposed training a trading system directly on a profit or risk-adjusted reward, rather than first forecasting prices \cite{moodysaffell2001}.
+
+\section{Why it is hard to trust}
+
+\begin{itemize}
+\item \textbf{The simulator is the world.} The agent learns from a replay of history (or a model of it). Any unrealistic assumption (fills at the mid-price, no price impact, too-small spreads) becomes a loophole it exploits. It will find profit sources that exist only in the simulator.
+\item \textbf{Very little independent data.} A few years of daily data is a few thousand rows. RL needs vast experience, and markets give each regime once. The agent can memorize the sequence of events.
+\item \textbf{Non-stationarity.} Markets change (Chapter~9). A policy learned on 2017--2021 faces different conditions later.
+\item \textbf{Reward hacking.} If the reward is profit, the agent may learn to take rare, large risks that the training period happened not to punish, like selling uncovered options (Chapter~18). It optimizes exactly what you wrote, not what you meant.
+\item \textbf{Instability.} Results can depend heavily on random seeds, hyperparameters and small changes to the reward. A good run that cannot be reproduced is a result of luck.
+\item \textbf{Opacity.} It is hard to say why a deep policy did something, which makes debugging and risk review hard.
+\end{itemize}
+
+\begin{careful}[Not a first bot]
+Reinforcement learning is an active research area. I did not find convincing, independently replicated evidence that RL trading agents earn net profits live at the small scale of this handbook's bot. A handbook should say so plainly. It is a fine topic to study, and a poor place to start.
+\end{careful}
+
+\section{Where RL could help}
+
+A narrower use is more credible: learning to \emph{execute} (how to work an order to reduce slippage) or to choose between a few vetted strategies, with hard limits around it. The risk limits and kill switch of Chapter~24 sit outside the learner and are never learned.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Defer RL.} Build and validate rule-based strategies first (Part V) with honest testing (Part VI).
+\item \textbf{If you experiment,} use a simulator with pessimistic costs, evaluate on periods never used for training, and repeat with many random seeds.
+\item \textbf{Constrain the action space.} Allow only defined-risk structures, so the agent cannot learn to blow up.
+\item \textbf{Keep risk limits outside the learner,} as hard rules.
+\item \textbf{Judge it by out-of-sample, paper-traded results,} not by training curves.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item RL learns a policy by acting and receiving rewards. Q-learning updates \(Q\leftarrow Q+\alpha[r+\gamma\max Q'-Q]\).
+\item The hazards are an exploitable simulator, scarce independent data, changing markets, reward hacking, instability and opacity.
+\item Treat it as research, not as a foundation. Limits stay as hard rules outside the agent.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item In the Q-update, \(Q=2\), \(r=1\), \(\gamma=0.9\), \(\max Q'=3\), \(\alpha=0.5\). Find the new \(Q\).
+\item Why might an RL agent trained on 2017--2019 volatility data learn to sell uncovered puts?
+\item Name two simulator flaws an RL agent could exploit.
+\item Why must the kill switch not be learned?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Target \(=1+0.9\times3=3.7\). \(Q\leftarrow2+0.5(3.7-2)=2.85\).
+\item That period had few crashes, so selling puts earned steady rewards and little punishment, and the agent has never seen the loss it is exposed to.
+\item Filling at the mid-price, ignoring the spread or price impact, assuming unlimited liquidity.
+\item A learned control can fail in the same way as the policy, or be optimized away because it reduces reward. A hard rule outside the learner always holds.
+\end{enumerate}
+\end{example}

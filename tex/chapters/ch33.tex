@@ -1,0 +1,114 @@
+\chapter{Data: Bars, Options Chains, Survivorship and Where to Get It}
+
+\begin{idea}[The one idea of this chapter]
+Every conclusion in this book, and every decision your bot makes, rests on data, and data is where most honest mistakes begin. A price series can be unadjusted, stamped with the wrong time, missing the companies that failed, or showing quotes no one could actually trade. This chapter lists what you need, what goes wrong, and what is realistically available to someone who is not paying a data vendor thousands of dollars.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The harbour master's daily log of the day's water levels & Price bars (open, high, low, close, volume) & \S\ref{sec:bars}\\
+The chalkboard of every ticket offered at every price & An options chain & \S\ref{sec:chain}\\
+A log that kept only the boats still afloat & Survivorship bias & \S\ref{sec:surv}\\
+Which logbooks you can borrow free and which you must buy & Data sources & \S\ref{sec:sources}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Price bars}
+\label{sec:bars}
+
+A \term{bar} summarizes a time period (a minute, an hour, a day) as open, high, low, close and volume, the same numbers that make a candlestick (Chapter~1). Things to check on every bar series:
+\begin{itemize}
+\item \textbf{Adjustment.} Splits and dividends change past prices (Chapter~4). Keep both raw prices (what you could actually have traded) and adjusted prices (for computing returns), and know which one each calculation uses. Strike prices of options are on the raw scale.
+\item \textbf{Timestamps and time zones.} Is the stamp the start or the end of the bar? In what time zone? Does it handle daylight saving changes? An off-by-one-bar error is a look-ahead bug (Chapter~34).
+\item \textbf{Gaps and bad ticks.} Missing bars, zero or negative prices, spikes that reverse in the next bar. Decide a rule for each, and log what you changed.
+\item \textbf{Session.} Does the bar include pre-market and after-hours trades? Options only trade in regular hours (and some index options extend slightly beyond, Chapter~12).
+\end{itemize}
+
+\section{Options chains}
+\label{sec:chain}
+
+\begin{defn}[Definition: options chain]
+An \term{options chain} is the list of all listed option contracts on an underlying, for every expiry and strike, with for each: bid, ask, last trade price, volume, \term{open interest} (the number of contracts outstanding), and often implied volatility and Greeks.
+\end{defn}
+
+Chain data is much heavier than stock data. One stock can have thousands of contracts, each with its own quote that changes many times a second. For an hourly bot, a snapshot of the chain once an hour is the natural record. Things to check:
+\begin{itemize}
+\item \textbf{Use bid and ask, not the last price.} A last trade may be hours old, and illiquid contracts have stale ``last'' prices. The mid-price is \((\text{bid}+\text{ask})/2\), and the real cost of trading is the half-spread beyond it (Chapter~36).
+\item \textbf{Crossed or locked quotes.} Bid above ask, or equal, usually means a data error or a timing mismatch between feeds. Drop or flag them.
+\item \textbf{Zero bids.} An option with no bid cannot be sold. Do not price a short position off a mid-price that includes a zero bid.
+\item \textbf{Vendor Greeks and implied volatility.} They depend on the vendor's choices (interest rate, dividends, which price). Recompute them yourself from the mid-price so you know what they mean (Chapters~14 and~16), and compare.
+\item \textbf{Non-standard contracts.} After splits or special dividends, contracts with adjusted terms appear (Chapter~4). Exclude them.
+\item \textbf{Volume and open interest.} Require minimum levels, as liquidity filters.
+\end{itemize}
+
+\section{Survivorship bias}
+\label{sec:surv}
+
+\begin{defn}[Definition: survivorship bias]
+\term{Survivorship bias} arises when a dataset contains only the companies, funds or contracts that survived to the present, so past performance looks better than what an investor at the time actually got.
+\end{defn}
+
+Brown, Goetzmann, Ibbotson and Ross showed how looking only at surviving funds distorts measured performance and conclusions about it \cite{brown1992}. The same trap awaits you in several places: a list of today's S\&P~500 members used to test a strategy over the past 20 years (the failures have been removed), ETFs that closed, and options on stocks that were later delisted. The cure is \term{point-in-time data}: the universe and the values as they were known \emph{on that date}, including companies that later disappeared.
+
+\section{Where to get the data}
+\label{sec:sources}
+
+I looked at what vendors currently publish, and the honest summary is that long, clean, free histories of options chains are hard to find. What I found (prices change often, so check each vendor yourself):
+\begin{itemize}
+\item \textbf{Cboe DataShop} sells historical options data, from end-of-day files to full tick, including calculated fields \cite{cboedatashop}.
+\item \textbf{OptionMetrics (IvyDB)} is the standard database in academic options research, accessed mostly through universities (for example via WRDS), and priced through sales contact, so it is probably out of reach for an individual.
+\item \textbf{Databento} states that it is a licensed distributor of OPRA options data, with history from 2018 and usage-based pricing. A third-party review mentions free starter credit. Confirm what is on offer now \cite{databento}.
+\item \textbf{Polygon.io, ThetaData, EOD Historical Data} and others sell options history at different price levels, and third-party reviews say some have free or low-cost tiers with limits (for example end-of-day only). I could not confirm current terms, so check them.
+\item \textbf{Your broker's API} gives current chains and quotes, and for stocks usually some history. Whether it also gives usable historical option chains is not something I confirmed. Check the broker's documentation, and the terms of use.
+\end{itemize}
+
+There is a practical way around the shortage. Your bot runs hourly, so it can \textbf{record its own snapshots} of every chain it looks at, from the first day of paper trading: timestamp, underlying price, and each contract's bid, ask, volume and open interest. In a year you have exactly the data your strategy needs, as seen at the times it could trade. It is slow, but free and honest. Meanwhile, backtests of options strategies on purchased or limited data should be treated as rough, not conclusive.
+
+\begin{careful}[Check licensing]
+Market data usually comes with terms: no redistribution, personal use only, limits on automated downloading. Respect them. Scraping a website against its terms can get an account closed. Use official APIs and keep the licence text with the data.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Store raw data, never overwrite it.} Raw snapshots go in one place, cleaned data derives from them by code, and every fix is logged.
+\item \textbf{Record your own chain snapshots from day one,} with the receipt timestamp (Chapter~32).
+\item \textbf{Trade from bid and ask.} Filter out crossed quotes, zero bids, stale quotes and thin contracts.
+\item \textbf{Recompute implied volatility and Greeks yourself,} and compare with the vendor's.
+\item \textbf{Use point-in-time universes.} Never test on today's list of survivors.
+\item \textbf{Write a data-quality report} with every backtest: missing bars, rows dropped, adjustments made.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Bars need adjustment, correct timestamps and cleaning. Keep raw and adjusted prices separately.
+\item Chains need bid and ask, a liquidity filter and checks for crossed quotes, zero bids and non-standard contracts.
+\item Survivorship bias flatters results. Use point-in-time data.
+\item Free, long options histories are scarce. Recording your own snapshots solves much of the problem going forward.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item An option shows bid \$0.00, ask \$0.20, last \$0.35 (from yesterday). What mid-price is misleading, and what can you sell it for?
+\item A stock split 2-for-1 last month. You hold one call contract with strike 100 from before the split. What happens to it, and what does that do to a raw price history of that contract?
+\item A test uses today's S\&P~500 members over 2005--2025. What bias is this, and which direction does it push results?
+\item Why record the receipt time of a snapshot and not only the exchange time?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item The mid is \$0.10, but you cannot sell it at all (no bid). The stale last price of \$0.35 is worse.
+\item Following the rule described in Chapter~4, you now hold two contracts, each on 100 shares, with strike 50. A raw history of the old contract shows a break, so the data has to link old and new contracts or the series must be cut at the split.
+\item Survivorship bias. It makes results look better, since failed companies were removed.
+\item Because the bot can only act on information after it has arrived. Using the exchange time would let a backtest trade on information that was not yet available.
+\end{enumerate}
+\end{example}

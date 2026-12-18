@@ -1,0 +1,109 @@
+\chapter{Trading Volatility Itself}
+
+\begin{idea}[The one idea of this chapter]
+Options let you trade \emph{how much} a price will move, separately from \emph{which way}. Selling options when implied volatility is above what the stock will realize has historically earned a premium, like an insurer collecting more in fees than it pays in claims on average. The premium is real, but it is paid for bearing rare, large losses. This chapter shows its shape, its size, and why it is the place where retail bots most often fail.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Insurers charging more than the average claims cost & The variance risk premium & \S\ref{sec:vrp2}\\
+Fees for cover at different horizons & The term structure of volatility & \S\ref{sec:termtrade}\\
+A bundle of cover that pays on how rough the water gets, not its direction & A volatility position (straddle, variance swap) & \S\ref{sec:vrp2}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Volatility as the thing you trade}
+
+A stock's volatility enters an option's price as the single unobservable input (Chapter~14). Two traders may agree on the stock's direction and differ only on how violently it will move. So options are naturally a market in volatility. The simplest instruments for pure volatility views are:
+\begin{itemize}
+\item the \term{straddle}: a call and a put at the same strike. Long, it profits when the stock moves a lot in either direction. Short, it profits when it stays put (Chapter~18);
+\item the \term{variance swap}, an over-the-counter contract paying the difference between realized variance and an agreed level, the theoretical building block of the VIX (Chapter~16) \cite{carrwu2009}.
+\end{itemize}
+
+A long straddle at the money is close to delta neutral (Chapter~15) at the start, with positive gamma and vega, and negative theta: you pay time decay for the chance of a big move. A short straddle is the opposite.
+
+\section{The variance risk premium}
+\label{sec:vrp2}
+
+Chapter~16 summarized the evidence: implied variance of index options has on average exceeded the realized variance, so sellers of volatility have on average been paid \cite{carrwu2009,covalshumway2001}. There are standard explanations. Index options are used for insurance, which creates persistent demand for puts and drives up their price. Volatility also tends to rise exactly when wealth falls, so a seller loses when investors are hurting most, and is paid a premium for that. This is the same risk-for-reward trade as any insurer's.
+
+\subsection{What selling it looks like}
+
+Let us simulate the experiment so that you see the shape. Each month, sell a one-month at-the-money straddle on an index at 100, priced at a 20\% implied volatility, and hold it to expiry. Suppose the index's true volatility is 16\%, with fat tails (Student \(t\) returns with 4 degrees of freedom, Chapter~7). The straddle brings in \(\$4.61\) (a 4.6\% premium). The profit is the premium minus \(|S_T-100|\).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figs/ch20_sellvol.pdf}
+\caption{\emph{Simulation, not market data.} Distribution of one month's profit from selling an at-the-money straddle at 20\% implied volatility when the stock's true volatility is 16\% with fat tails, 20{,}000 simulated months. The chosen 4-point gap between implied and true volatility is an assumption made to illustrate the shape, not an estimate of the real premium.}
+\label{fig:sellvol}
+\end{figure}
+
+In this simulation the seller wins in 77\% of months and earns an average of \$1.36 per share per month. The worst 1\% of months lose \$10.22 or more per share, more than twice the \$4.61 premium collected and about 7.5 times the average monthly gain. The histogram is the picture of negative skew from Chapter~7: a high win rate with a long left tail. Add a larger shock, say a 15\% index fall in a month, and a short straddle loses about \(15-4.61=\$10.39\) per share, over seven months of average profit in one go.
+
+\begin{careful}[This is a stylized experiment]
+I chose the 20\% versus 16\% gap and the tail shape. Real premiums vary, can shrink or vanish, and real losses cluster in crises when options also become hard to trade. The simulation shows the \emph{form} of the risk, not its size in real life. For a real estimate, use the primary studies \cite{carrwu2009,covalshumway2001} and your own costs.
+\end{careful}
+
+\subsection{The same bet with a cap}
+
+An iron condor (Chapter~17) takes the same view with a bounded loss. It collects less premium, but the worst month is limited by the wings. The cost of the cap is that it lowers the average gain, because you pay for the wing options at their own (also inflated) implied volatilities. A bot restricted to defined risk is choosing this trade-off on purpose.
+
+\section{Costs eat the premium}
+
+The bid-ask spread (Chapter~2) is paid on every leg. Selling a straddle at the mid-price is not available: you sell at the bid. If the quoted market is \$4.50 bid and \$4.70 ask, selling a straddle yields \$4.50, not the \$4.61 mid, and buying it back costs \$4.70. A round trip costs the full spread, and there is the difference between ``timers'' and others in how much of the spread one pays \cite{muravyevpearson2020}. For the example, a \$0.20 round trip is 15\% of the \$1.36 average gain. Add commissions and the premium after costs may be a fraction of the gross figure, or negative for a slower or less skilful trader. Retail option traders overall lose on average in at least one large study, in part through such costs \cite{bryzgalova2023}.
+
+\section{Term structure and volatility spikes}
+\label{sec:termtrade}
+
+Volatility is also traded across expiries (Chapter~16). In calm times far expiries cost more than near ones, so selling near-dated options and buying far-dated ones collects time decay faster, a \term{calendar spread}. The danger is a panic: near-dated IV can jump above far-dated IV and the short near leg loses faster than the long far leg gains.
+
+A second important property is that volatility is \term{mean-reverting}: it spikes in a crisis and then drifts back to a normal level over weeks (Chapter~9). So a very high IV is not a reason to expect it to go higher: on average it falls. But a bot that sells volatility just after a spike is selling rich premium into a market that may still be falling, and is exposed to further spikes.
+
+\begin{idea}[In the Harbour]
+Insurers earn their living in calm seasons and lose it in great storms. Those that survive set aside reserves, limit how much cover they sell, and never sell more than they could pay out in the worst storm on record. A bot that sells volatility has to be that kind of insurer, and then it will not be the biggest.
+\end{idea}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{If the bot sells volatility, it does so with defined risk,} sized so that a month of the worst historical losses is survivable (Chapters~21 to~24).
+\item \textbf{Judge it by tail outcomes,} not win rate: record worst month, worst day, and the ratio of average loss to average win.
+\item \textbf{Require premium above costs and above model error.} Compare implied volatility with a forecast of realized volatility (Chapter~9) and require a margin after spreads.
+\item \textbf{Do not add to a losing short-volatility position in a spike.} Use rules, not hope: stand aside when the VIX or the stock's IV jumps by a set amount in a short window.
+\item \textbf{Test on crisis periods explicitly.} Any backtest of a short-volatility strategy that excludes 2008, March 2020 or the 2018 volatility event is not credible (Chapters~34 and~38).
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Options trade volatility separately from direction. A straddle is the basic volatility position.
+\item Implied volatility on index options has on average exceeded realized volatility. Sellers earn a variance risk premium, and bear rare large losses.
+\item A simulated short straddle wins most months and has a fat left tail. The shape is the point, not the numbers.
+\item Spreads and costs absorb a large share of the premium. Defined-risk versions give up some premium to cap the worst case.
+\item Volatility spikes and reverts, so selling after a spike is rich but dangerous.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item You sell a one-month ATM straddle for \$6 on a \$100 stock. What are the breakevens, and what do you lose if the stock ends at 90?
+\item A strategy sells premium and wins 80\% of months with an average win of \$100. The other 20\% lose an average of \$450. What is the average monthly result?
+\item Implied volatility is 22\% and you expect realized volatility of 18\%. What is the approximate one-month standard-deviation move implied by each, on a \$100 stock?
+\item A straddle quote is \$5.00 bid and \$5.30 ask. What does a round trip cost in dollars per contract?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Breakevens 94 and 106. At 90 the loss is \(10-6=\$4\) per share (\$400).
+\item \(0.8\times100-0.2\times450=80-90=-\$10\): a negative average despite winning 80\% of months.
+\item Implied: \(100\times0.22/\sqrt{12}=\$6.35\). Expected: \(100\times0.18/\sqrt{12}=\$5.20\).
+\item \((5.30-5.00)\times100=\$30\) per contract.
+\end{enumerate}
+\end{example}

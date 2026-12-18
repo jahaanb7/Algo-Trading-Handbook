@@ -1,0 +1,229 @@
+\chapter{Stocks, ETFs, Indices, Dividends and Splits}
+
+\begin{idea}[The one idea of this chapter]
+An option is a contract \emph{on} something else, and that something is usually a share or a basket of shares. So before options, you need to know what a share is, what a basket is, and which events change a share's price without making anyone richer or poorer. A dividend and a split both move the quoted price. A bot that mistakes either for a real gain or loss will trade on a ghost.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{4.0cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A fishing boat & A company & \S\ref{sec:stocks}\\
+The harbour master's scoreboard of how boats are doing & An index (it cannot be bought) & \S\ref{sec:index}\\
+A mixed basket of crates sold as one & An ETF & \S\ref{sec:etf}\\
+The porters who assemble and unpack baskets & Authorized participants & \S\ref{sec:etf}\\
+The boat's profit share, paid to crate owners on record & A dividend & \S\ref{sec:div}\\
+The cut-off day for that payout & The ex-dividend date & \S\ref{sec:div}\\
+Repacking each crate into two half-crates & A stock split & \S\ref{sec:split}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Stocks: a share of a boat}
+\label{sec:stocks}
+
+A company is a business owned by its shareholders. Suppose a fishing boat is owned in 1{,}000{,}000 equal pieces. Each piece is a \term{share} (also called a \term{stock} or \term{equity}), and Chapter~2's ``crate of fish'' is one such piece. A shareholder has a claim on the boat's profits and a vote on some decisions. Shares are the main thing in this book that options are written on.
+
+\begin{defn}[Definitions: share, market capitalization]
+A \term{share} is one equal unit of ownership in a company. The \term{market capitalization} (``market cap'') is the price of one share times the number of shares in existence. It is the market's current estimate of what the whole company is worth.
+\end{defn}
+
+\begin{example}[Market capitalization]
+A company has 50{,}000{,}000 shares outstanding and each trades at \$40. Its market cap is \(50{,}000{,}000\times40=\$2{,}000{,}000{,}000\), two billion dollars. Another company at \$400 per share with 2{,}000{,}000 shares is worth \$800 million. The second has the higher share price but is the smaller company. A share price alone says nothing about size.
+\end{example}
+
+\section{Indices: the scoreboard}
+\label{sec:index}
+
+Looking at thousands of boats is hard. An \term{index} is a single number that summarizes a group of stocks, like a harbour master's scoreboard: it tells you how the fleet is doing but you cannot buy the scoreboard itself. You can only buy things that follow it (ETFs, Section~\ref{sec:etf}), or contracts based on it.
+
+\begin{defn}[Definitions: index, weight]
+An \term{index} is a calculated number tracking a chosen group of securities. The \term{weight} of a stock in an index is the share of the index's movement that comes from that stock. Different indices choose weights differently.
+\end{defn}
+
+There are two common recipes, and they behave differently.
+\begin{itemize}
+\item \textbf{Price-weighted}: stocks count in proportion to their price per share. The Dow Jones Industrial Average works this way.
+\item \textbf{Cap-weighted}: stocks count in proportion to their market cap. The S\&P 500 works this way (with a refinement that counts only shares available to the public).
+\end{itemize}
+
+\begin{example}[Two recipes, one scoreboard]
+Three stocks:
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Stock & Price & Shares & Market cap & Price weight & Cap weight\\
+\midrule
+A & \$100 & 10M & \$1{,}000M & \(100/160=62.5\%\) & \(1000/4000=25\%\)\\
+B & \$50 & 40M & \$2{,}000M & \(50/160=31.25\%\) & \(2000/4000=50\%\)\\
+C & \$10 & 100M & \$1{,}000M & \(10/160=6.25\%\) & \(1000/4000=25\%\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Now only stock A rises 10\%. A price-weighted index moves about \(0.625\times10\%=6.25\%\). A cap-weighted index moves about \(0.25\times10\%=2.5\%\). The same news, two different scoreboards. The cap-weighted one is closer to what a holder of the whole market would feel, because A is a quarter of the market's value, not nearly two-thirds of it.
+\end{example}
+
+A price-weighted index has an odd side effect. If A splits 2-for-1 (Section~\ref{sec:split}), its price halves to \$50 and its price weight falls from 62.5\% to \(50/110\approx45.5\%\), though nothing real changed. Index providers fix this by adjusting a number called the \term{divisor}. Cap-weighted indices do not have the problem, since a split doubles the shares and halves the price, leaving market cap unchanged.
+
+Index \emph{options} (such as those on the S\&P 500 index itself) settle in cash because there is no share to deliver, whereas options on ETFs settle in shares. Chapter~19 explains the difference.
+
+\section{ETFs: a basket you can trade like a share}
+\label{sec:etf}
+
+An \term{exchange-traded fund (ETF)} is a fund that holds a basket of assets and whose own shares trade on an exchange all day, like any stock. Most ETFs aim to follow an index. In the Harbour, it is a mixed basket of crates from many boats, sold as one crate.
+
+\begin{defn}[Definitions: ETF, net asset value, expense ratio]
+An \term{ETF} is a fund whose shares trade on an exchange. Its \term{net asset value (NAV)} per share is the value of everything it holds, minus what it owes, divided by the number of ETF shares. Its \term{expense ratio} is the yearly fee the fund takes, as a percentage of assets.
+\end{defn}
+
+\subsection{Why the price stays close to the basket's value}
+
+What stops an ETF share from trading at a price far from the value of what is in the basket? Large dealers called \term{authorized participants} can swap a basket of the underlying securities for new ETF shares, or hand ETF shares back for the securities, in large blocks. Only they deal with the fund directly \cite{etfbulletin}.
+
+\begin{itemize}
+\item If the ETF trades \emph{above} its NAV, a dealer buys the cheaper underlying stocks, hands them in, receives ETF shares, and sells them at the higher price. This adds ETF supply and pushes its price down.
+\item If it trades \emph{below} NAV, the dealer does the reverse. This pushes it back up.
+\end{itemize}
+
+The gap between the ETF's price and its NAV is called a \term{premium} (above) or \term{discount} (below).
+
+\begin{example}[NAV, premium and cost]
+A fund holds \$500{,}000{,}000 of stocks, owes \$500{,}000, and has 10{,}000{,}000 shares. Its NAV is \((500{,}000{,}000-500{,}000)/10{,}000{,}000=\$49.95\). The ETF trades at \$50.02, a premium of \((50.02-49.95)/49.95\approx0.14\%\). With an expense ratio of 0.09\%, holding \$10{,}000 of it for a year costs \(10{,}000\times0.0009=\$9\), taken out of the fund's assets gradually so you never see a bill.
+\end{example}
+
+\begin{careful}[Not every ETF is a plain basket]
+Some funds use borrowing and derivatives to give two or three times a day's index move, or the opposite move. Some products that look like ETFs are exchange-traded \emph{notes}, which are debt of a bank and can be shut down. Chapter~38 tells the story of a volatility product that lost most of its value in a single day in 2018. For a first bot, options on plain index and broad-market ETFs are the safer starting point. Examples are funds that follow the S\&P 500, the Nasdaq-100 or the Russell 2000, though the final list should come from liquidity data (Chapter~33).
+\end{careful}
+
+\section{Dividends: the boat shares its catch}
+\label{sec:div}
+
+Some companies pay part of their profit to shareholders in cash. That payment is a \term{dividend}.
+
+\begin{defn}[Definitions: dividend, yield, total return]
+A \term{dividend} is a cash payment per share. The \term{dividend yield} is the year's dividends divided by the share price. The \term{total return} of a holding is the price change plus the dividends received, as a fraction of the starting price.
+\end{defn}
+
+\subsection{Four dates}
+
+A dividend goes through four dates. The one that matters for a bot is the second.
+\begin{enumerate}
+\item \textbf{Declaration date}: the company announces the amount.
+\item \textbf{Ex-dividend date} (``ex-date''): the first day on which a new buyer does \emph{not} get this dividend. If you buy on or after this day, the dividend goes to the seller.
+\item \textbf{Record date}: the company checks its books to see who owns shares.
+\item \textbf{Payment date}: the cash is paid.
+\end{enumerate}
+
+The ex-date is set by exchange rules. The SEC's glossary says it is usually the record date, or the business day before if the record date is not a business day \cite{secdividend}. Before T+1 settlement it was normally one business day before the record date; secondary sources say that since 2024 it is normally the same day as the record date. Take the exact date from your data provider, not from a rule of thumb.
+
+\subsection{Why the price drops}
+
+On the ex-date, the stock is worth less, because a buyer no longer gets the cash. In the Harbour: before the cut-off, a crate comes with a bag of coins tied to it. After the cut-off, the coins are removed, so the crate is worth about the coin amount less.
+
+\begin{example}[The ex-dividend drop is not a loss]
+You own 100 shares that close at \$50.00 before the ex-date, and the dividend is \$0.50 per share.
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+ & Before ex-date & After ex-date (price unchanged otherwise)\\
+\midrule
+Share price & \$50.00 & \$49.50\\
+Value of 100 shares & \$5{,}000 & \$4{,}950\\
+Cash received later & \$0 & \$50\\
+Total & \$5{,}000 & \$5{,}000\\
+\bottomrule
+\end{tabular}
+\end{center}
+The price is lower by about the dividend and you are no worse off. A strategy that sees ``a \$0.50 fall'' and calls it a signal is reading the calendar, not the market. With a yield view: \$2.00 of dividends a year on a \$50 stock is a yield of \(2/50=4\%\).
+\end{example}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch04_exdiv.pdf}
+\caption{Twelve simulated daily candles with a \$1.00 dividend whose ex-date is the seventh bar. The price opens about \$1.00 lower than the previous close, even though no trade was unusual. Simulated data, not a real stock.}
+\label{fig:exdiv}
+\end{figure}
+
+\subsection{Why dividends matter for options}
+
+A dividend lowers the stock's price on a known date, which the option's price should anticipate. It tends to lower call prices and raise put prices, and it affects whether a call is exercised early (Chapters~14 and~19). The dividend also matters for Canadians: US dividends paid into a registered account can attract a non-recoverable US withholding tax (Chapter~5).
+
+\section{Splits: repacking the crates}
+\label{sec:split}
+
+A \term{stock split} changes the number of shares without changing the company's value. In a \term{2-for-1 split}, each share becomes two, and the price halves. A \term{reverse split} goes the other way, for example 1-for-10, where ten shares become one and the price multiplies by ten.
+
+\begin{example}[Splitting a \$200 stock]
+You own 100 shares at \$200, worth \$20{,}000. After a 2-for-1 split you own 200 shares at \$100, worth \$20{,}000. Nothing changed but the packaging, like trading one crate for two half-crates. Companies split to bring the price per share to a more convenient level. They do it for convenience, not to create value.
+\end{example}
+
+\subsection{The chart that lies}
+
+An unadjusted price chart shows a split as a crash: \$200 one day, \$100 the next, a fall of 50\%. A bot trained on that would learn a false lesson. Data providers therefore publish \term{adjusted} prices: all older prices are divided by the split ratio, so the series is continuous (Figure~\ref{fig:split}). Dividends are adjusted similarly: older prices are multiplied by a factor \(1-D/P\), where \(D\) is the dividend and \(P\) is the close before the ex-date.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch04_split.pdf}
+\caption{Twenty-four simulated daily candles around a 2-for-1 split (dashed line). Left: raw prices, where the split looks like a crash. Right: the same data with earlier prices divided by two, so the chart is continuous. Simulated data.}
+\label{fig:split}
+\end{figure}
+
+\begin{example}[Adjusting for a dividend]
+The close before the ex-date is \$50.00 and the dividend is \$0.50. The factor is \(1-0.50/50.00=0.99\). Every earlier close is multiplied by 0.99, so a \$48.00 close becomes \$47.52. Returns computed on the adjusted series include the dividend, which makes them \emph{total} returns.
+\end{example}
+
+\subsection{What a split does to options}
+
+The OCC adjusts listed option contracts so that holders are not helped or hurt. In the case it describes for a whole-share split such as 2-for-1, the share count per contract stays at 100, the number of contracts rises, and the strike falls in proportion. One option on 100 shares at a \$60 strike becomes two options on 100 shares at a \$30 strike \cite{occsplit}. Each adjustment is decided case by case, and an earlier 3-for-2 split has left contracts on 150 shares, so the deliverable may not be 100. Reverse splits and mergers can also produce \term{non-standard} contracts.
+
+\begin{careful}[Rule for the bot: skip non-standard contracts]
+A contract that does not deliver exactly 100 shares of one stock has unusual value, unusual quotes, and sometimes almost no trading. Your bot should check each contract's deliverable and ignore any that is not the plain 100 shares. After a split, it should also re-read the option chain from the broker and not carry old strikes in memory.
+\end{careful}
+
+\section{Corporate actions in general}
+
+Dividends and splits are two \term{corporate actions}: events set by a company that change its shares. Others are mergers, spin-offs (a company splits off a division as a new stock), name and ticker changes, and delistings (removal from an exchange). Each can break a data series or an open option position. Chapter~33 covers how data sources handle them, and Chapter~34 shows how a backtest goes wrong when it does not.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Use adjusted prices for signals and raw prices for orders.} Signals need continuous, split- and dividend-adjusted history. Orders need the actual current quotes.
+\item \textbf{Keep a corporate-actions calendar.} Pull ex-dates and split dates from your data source, and flag every option position that spans one.
+\item \textbf{Skip non-standard contracts.} Trade only contracts that deliver 100 shares of a single stock or ETF.
+\item \textbf{Know what each underlying is.} Prefer plain, liquid ETFs and large stocks. Avoid leveraged, inverse and note products until you can explain how each works.
+\item \textbf{Do not compare share prices across companies.} Compare returns, market caps and volatility.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A share is a unit of ownership. Market cap is price times shares, and it measures size.
+\item An index is a scoreboard. Price-weighted and cap-weighted recipes can disagree on the same news. You trade ETFs or contracts that follow an index.
+\item An ETF is a tradable basket. Authorized participants keep its price near its NAV. Check the fund's type and cost.
+\item A dividend lowers the price by about its size on the ex-date without changing total wealth.
+\item A split repackages shares without changing value. Data must be adjusted, and options contracts are adjusted by the OCC.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A company has 20{,}000{,}000 shares at \$35. What is its market cap? A second company has 5{,}000{,}000 shares at \$120. Which is larger?
+\item In the three-stock example, only stock C rises 10\%. By how much does each index move, to the nearest 0.1\%?
+\item A fund holds \$80M of assets, owes \$0.4M and has 2M shares. The ETF trades at \$40.10. Find the NAV and the premium or discount.
+\item A stock closes at \$80.00 and has a \$1.20 dividend on the ex-date. What is the adjustment factor, and what does a \$76.00 earlier close become?
+\item You hold 3 calls with a \$90 strike, each on 100 shares, before a 3-for-1 split of a whole-share kind. Using the OCC's described pattern for whole-share splits, how many contracts and what strike afterwards?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(20{,}000{,}000\times35=\$700\)M. The second is \(5{,}000{,}000\times120=\$600\)M, so the first is larger even though its price is lower.
+\item Price-weighted: \(0.0625\times10\%=0.6\%\). Cap-weighted: \(0.25\times10\%=2.5\%\).
+\item NAV \(=(80-0.4)/2=\$39.80\). Premium \(=(40.10-39.80)/39.80\approx0.75\%\).
+\item Factor \(=1-1.20/80.00=0.985\). \(76.00\times0.985=\$74.86\).
+\item The OCC pattern is to multiply the number of contracts by the split ratio and divide the strike by it: \(3\times3=9\) contracts at \(90/3=\$30\) strike, still on 100 shares each. (The OCC decides each case, so this is the usual pattern and not a guarantee.)
+\end{enumerate}
+\end{example}

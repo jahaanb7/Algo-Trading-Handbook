@@ -1,0 +1,173 @@
+\chapter{Defined-Risk Strategies}
+
+\begin{idea}[The one idea of this chapter]
+You can combine a few options so that the worst possible loss is known the moment you enter. Spreads do this by buying one option to cap the loss of another that you sold. Because the maximum loss is fixed and small enough to survive, these structures are the only ones this book's bot may use. They differ in what they bet on: direction, calm, or volatility.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A ticket, or storm policy, bought outright & Long call, long put & \S\ref{sec:long}\\
+Insurance with a deductible and a ceiling on the payout & A vertical spread & \S\ref{sec:vertical}\\
+Selling cover for calm weather at both ends & An iron condor & \S\ref{sec:condor}\\
+Owning crates and selling tickets to buy them at a high price & A covered call & \S\ref{sec:covered}\\
+Promising to buy crates at a low price, with cash set aside & A cash-secured put & \S\ref{sec:covered}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Prices in this chapter use Black--Scholes with \(S=100\), three months to expiry, 20\% volatility and a 4\% rate (the setup of Chapter~14), rounded: 100 call \$4.49, 105 call \$2.39, 110 call \$1.14, 95 put \$1.60, 90 put \$0.58. They are for illustration, not quotes. Real prices include a bid-ask spread (Chapter~2).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch17_strategies.pdf}
+\caption{Profit at expiry per share for six defined-risk positions. Green is profit and orange is loss. Every panel has a finite worst case.}
+\label{fig:strategies}
+\end{figure}
+
+\section{Long options}
+\label{sec:long}
+
+A \term{long call} or \term{long put} (Chapter~13) has a loss capped at the premium. It needs the stock to move, and enough: by more than the premium past the strike. It is a bet on direction \emph{and} size, and it loses to time decay every day (Chapter~15).
+
+\begin{example}[Long call]
+Buy the 100 call at \$4.49 (\$449 per contract). Maximum loss \$449. Breakeven at expiry \(104.49\). If the stock is at 115, profit \((15-4.49)\times100=\$1{,}051\).
+\end{example}
+
+\section{Vertical spreads}
+\label{sec:vertical}
+
+A \term{vertical spread} combines two options of the same type and expiry with different strikes. Buy one, sell the other. The sold option pays part of the cost of the bought one, and the bought one caps the loss on the sold one.
+
+\subsection{Bull call spread (a debit spread)}
+
+Buy a lower-strike call and sell a higher-strike call. You pay a net \term{debit}. It profits if the stock rises, but only up to the higher strike.
+
+\begin{example}[Bull call spread, 100/110]
+Buy the 100 call (\$4.49), sell the 110 call (\$1.14). Net debit \(4.49-1.14=\$3.35\) (\$335 per contract).
+\begin{itemize}
+\item Maximum loss: the debit, \$335, if the stock ends at or below 100.
+\item Maximum profit: strike width minus debit, \((110-100)-3.35=\$6.65\) per share (\$665), if the stock ends at or above 110.
+\item Breakeven: \(100+3.35=\$103.35\).
+\end{itemize}
+Compare with the outright call: the spread costs \$1.14 less, but gives up all gains above 110.
+\end{example}
+
+\subsection{Bull put spread (a credit spread)}
+
+Sell a higher-strike put and buy a lower-strike put. You receive a net \term{credit}. It profits if the stock stays above the sold strike.
+
+\begin{example}[Bull put spread, 95/90]
+Sell the 95 put (\$1.60), buy the 90 put (\$0.58). Net credit \(\$1.02\) (\$102 per contract).
+\begin{itemize}
+\item Maximum profit: the credit, \$102, if the stock ends at or above 95.
+\item Maximum loss: width minus credit, \((95-90)-1.02=\$3.98\) per share (\$398), if the stock ends at or below 90.
+\item Breakeven: \(95-1.02=\$93.98\).
+\end{itemize}
+The reward is small, \(1.02/3.98=26\%\) of the risk, and wins most of the time (about 71\% of the time under Black--Scholes with these inputs, since the stock starts 5\% above the sold strike). This is a typical premium-selling shape: a high win rate with a small win and a larger loss (Chapter~7).
+\end{example}
+
+The bear versions are mirror images: a \term{bear call spread} (sell lower call, buy higher call, credit) and a \term{bear put spread} (buy higher put, sell lower put, debit).
+
+\begin{defn}[Definition: risk-defined spread, maximum loss]
+For a vertical spread, the maximum loss is the debit paid (debit spread) or the strike width minus the credit received (credit spread). This is known at entry and does not depend on the stock's path, if the spread is held to expiry.
+\end{defn}
+
+\section{The iron condor}
+\label{sec:condor}
+
+Combine a bull put spread and a bear call spread on the same expiry. You collect two credits and profit if the stock stays between the two sold strikes.
+
+\begin{example}[Iron condor, 90/95/105/110]
+Sell the 95 put (1.60), buy the 90 put (0.58), sell the 105 call (2.39), buy the 110 call (1.14). Total credit \(1.60-0.58+2.39-1.14=\$2.27\) (\$227 per contract).
+\begin{itemize}
+\item Maximum profit \$227 if the stock ends between 95 and 105.
+\item Maximum loss: width of either wing minus credit, \(5-2.27=\$2.73\) per share (\$273). The stock cannot be below 90 and above 110 at once, so only one wing can lose.
+\item Breakevens: \(95-2.27=92.73\) and \(105+2.27=107.27\).
+\end{itemize}
+\end{example}
+
+In the Harbour: you are selling calm-weather insurance at both ends. You collect fees while the water stays in the middle, and your losses are capped because you bought back-up cover beyond each end. Its Greek profile is short gamma, long theta, short vega (Chapter~15).
+
+\section{Covered calls and cash-secured puts}
+\label{sec:covered}
+
+\begin{itemize}
+\item \textbf{Covered call:} own 100 shares and sell one call against them. The shares cover the obligation, so there is no naked risk. You collect the premium and give up gains above the strike (Chapter~13's example). The loss on the shares is not capped, only cushioned by the premium.
+\item \textbf{Cash-secured put:} sell a put and set aside cash equal to the strike times 100. If assigned, you buy the shares at the strike with that cash. It is like placing a limit order to buy that pays you a fee while it waits.
+\end{itemize}
+
+\begin{example}[Cash-secured put]
+Sell the 95 put for \$1.60 and hold \$9{,}500 in cash. If the stock stays above 95 you keep \$160 (a 1.7\% return on the cash in three months, about 6.7\% annualized). If it falls to 85, you buy at 95 and own shares worth 85, a loss of \(10-1.60=\$8.40\) per share. The loss is capped only by the stock reaching zero, not by the structure.
+\end{example}
+
+\begin{careful}[Defined is not small]
+A covered call and a cash-secured put have a \emph{known} worst case (the stock going to zero), but that worst case is the loss of the stock itself. They are not equivalent to a spread whose maximum loss is a few hundred dollars. For this book's bot, ``defined-risk'' means a maximum loss, per position, that is small relative to the account and fixed at entry, which in practice means spreads, with the stock-linked structures included only if sized so that a collapse of the stock is survivable.
+\end{careful}
+
+\section{Choosing between them}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.6cm}p{2.4cm}p{3.0cm}p{4.4cm}}
+\toprule
+Structure & Bet & Greeks (typical) & Worst case\\
+\midrule
+Long call/put & Big move one way & +gamma, \(-\)theta, +vega & The premium\\
+Debit spread & Moderate move one way & Mild +gamma, \(-\)theta & The debit\\
+Credit spread & Stay beyond a level & \(-\)gamma, +theta, \(-\)vega & Width minus credit\\
+Iron condor & Stay in a range & \(-\)gamma, +theta, \(-\)vega & Width minus credit\\
+Covered call & Flat to slightly up & \(-\)gamma, +theta & The stock to zero, less premium\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The credit structures are the ones that earn the variance risk premium of Chapter~16, and also the ones with negatively skewed outcomes. The debit structures pay for convexity and lose the time decay. Neither side is free.
+
+\begin{careful}[Spreads cost two spreads]
+Each leg crosses a bid-ask spread (Chapter~2), so a two-leg spread pays about twice the half-spread of a single option, and an iron condor four times. On a \$1.02 credit, a \$0.10 spread per leg can take a large part of it. Enter spreads as a single order at a net limit price (a \term{combo order}), not as separate legs, so the bot is never left half-filled.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Enter only structures with a computed maximum loss.} Compute it before the order and reject anything undefined.
+\item \textbf{Size by maximum loss.} The position size is set by how much the account can lose on it (Chapter~21), not by how much premium it collects.
+\item \textbf{Use combo orders.} A spread is one order with a net price, never two separate legs.
+\item \textbf{Prefer ranges where credit exceeds spread costs.} Require the net credit to be a minimum multiple of the cost of crossing four spreads.
+\item \textbf{Record the win rate \emph{and} the ratio of average win to average loss.} Together they say whether the structure pays.
+\item \textbf{Watch the short strike.} A short leg near the money may be assigned early (Chapter~19).
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Spreads combine a bought and a sold option so that the loss is capped. Maximum loss: the debit (debit spread) or width minus credit (credit spread).
+\item Bull call and bear put spreads are debit structures. Bull put and bear call are credit structures.
+\item An iron condor sells a range with both wings and profits if the stock stays between the sold strikes.
+\item Covered calls and cash-secured puts are bounded by the stock reaching zero, not by a small number.
+\item Credit structures win often and lose big. Debit structures lose often and win big.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item You buy the 50 call for \$3.00 and sell the 55 call for \$1.00. Find the maximum loss, maximum profit and breakeven.
+\item You sell the 40 put for \$1.20 and buy the 35 put for \$0.40. Find the maximum profit, maximum loss and breakeven.
+\item An iron condor has wings 5 wide and a total credit of \$1.80. What is the maximum loss per contract?
+\item You own 100 shares at \$60 and sell a 65 call for \$1.50. What is your maximum profit per share? At what stock price do you start losing money at expiry?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Debit \(\$2.00\): maximum loss \$200, maximum profit \((5-2)\times100=\$300\), breakeven \(52\).
+\item Credit \(\$0.80\): maximum profit \$80, maximum loss \((5-0.80)\times100=\$420\), breakeven \(40-0.80=39.20\).
+\item \((5-1.80)\times100=\$320\).
+\item Maximum profit \(=(65-60)+1.50=\$6.50\) per share (above 65). You start losing below \(60-1.50=\$58.50\).
+\end{enumerate}
+\end{example}

@@ -1,0 +1,111 @@
+\chapter{Volatility Strategies: Selling Premium, Volatility Arbitrage and Hedging}
+
+\begin{idea}[The one idea of this chapter]
+A volatility strategy takes a stand on how rough the water will be rather than which way it flows. There are three families: sell insurance and collect fees (selling premium), compare the insurer's forecast with your own and trade the difference while staying neutral to direction (volatility arbitrage), and buy insurance for yourself (hedging). They share one price, implied volatility, and one measure of whether you were right, realized volatility.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Writing storm cover and keeping the fees & Selling premium & \S\ref{sec:sell}\\
+Hedging crate-price moves daily so only the storm forecast matters & Delta-hedging, volatility arbitrage & \S\ref{sec:arb}\\
+A fisherman buying cover against a bad season & Hedging with puts & \S\ref{sec:hedge}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Selling premium}
+\label{sec:sell}
+
+Chapters~16 and~20 showed that implied volatility has on average exceeded realized volatility on index options, so sellers have on average been paid for bearing crash risk. The defined-risk ways to sell premium (Chapter~17) are the credit spread, the iron condor, and the covered call or cash-secured put when the stock-linked risk is acceptable.
+
+Israelov and Nielsen make a point worth remembering: a covered call is not income from nowhere. It combines two exposures, long equity (from the shares) and short volatility (from the sold call), and the second is the part that earns the volatility premium. Their conclusion is that, absent a view on implied volatility, there is no particular reason to sell options \cite{israelov2014}. Selling premium is a bet that implied volatility is too high, nothing more.
+
+The main hazards are those of Chapter~20: negative skew, gap risk, and a premium that is small after costs. A sensible premium-selling bot sells only when implied volatility is high relative to its own forecast of realized volatility, caps the loss on every position, and shrinks when volatility spikes.
+
+\section{Volatility arbitrage}
+\label{sec:arb}
+
+\begin{defn}[Definition: volatility arbitrage]
+In \term{volatility arbitrage} you buy an option you think is cheap (implied volatility below your forecast of realized volatility) or sell one you think is dear, and \emph{delta-hedge} it: hold shares against it so that, at the start, the position does not depend on the stock's direction (Chapter~15). The profit then comes from how much the stock actually moves compared with the implied volatility you paid or received.
+\end{defn}
+
+\begin{example}[One day of a delta-hedged short call]
+Use the call of Chapter~15: \(S=100\), strike 100, three months, 20\% implied volatility, \(\Delta=0.56\), \(\Gamma=0.0394\), \(\Theta=-0.0273\) per day. You sell the call and buy 0.56 shares per share of option. Over one day, with the stock moving \(\Delta S\):
+\[
+\text{profit}\approx-\tfrac12\Gamma(\Delta S)^2+0.0273.
+\]
+The first term is the loss from being short gamma, the second the gain from time decay (theta).
+\begin{itemize}
+\item Stock moves \$1: \(-0.5\times0.0394\times1+0.0273=+\$0.008\) per share. A small gain.
+\item Stock moves \$2: \(-0.5\times0.0394\times4+0.0273=-\$0.052\). A loss.
+\item The break-even move is \(\sqrt{2\times0.0273/0.0394}=\$1.18\).
+\end{itemize}
+The break-even is close to the implied one-day move, \(100\times0.20/\sqrt{252}=\$1.26\). So a short, delta-hedged option makes money when the stock moves less than implied, and loses when it moves more, as expected from \(\Theta\approx-\tfrac12\sigma^2S^2\Gamma\) (Chapter~15).
+\end{example}
+
+Bakshi and Kapadia examined delta-hedged option gains on the S\&P~500 and found them negative on average, consistent with a negative market volatility risk premium: buyers of volatility lost on average \cite{bakshikapadia2003}. So a naive rule of buying options whenever implied volatility looks ``low'' faces the premium working against it.
+
+Practical issues: hedging requires frequent trades in the stock, each paying a spread. The hedge works only for small moves, and gaps and volatility changes are not hedged (Chapter~15's careful box). Your forecast of realized volatility (Chapter~9) is itself an estimate with error. And discrete hedging leaves noise in the result even when everything is right.
+
+\section{Hedging with options}
+\label{sec:hedge}
+
+The third use of options is insurance, not profit. An investor holding stock buys a put, or sells a call to pay for it (a \term{collar}). The put's cost is a deliberate drag: you give up return for protection. By the same logic that gave sellers a premium, buyers of protection have on average paid more than the average payout. A bot's own hedges, such as a cheap far out-of-the-money put bought against a book of credit spreads, are best viewed as risk control that reduces the worst case, and their cost belongs in the strategy's cost.
+
+\section{The trade-off in one table}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.3cm}p{3.6cm}p{3.2cm}p{3.4cm}}
+\toprule
+Family & You are & Win when & Typical shape\\
+\midrule
+Selling premium & Short vol, short gamma & Calm, IV above realized & Many small wins, rare big loss\\
+Vol arbitrage & Hedged, long or short vol & Realized differs from implied your way & Small steady, noisy\\
+Hedging & Long protection & A crash happens & Steady small cost, rare big gain\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{State the volatility view in numbers.} Implied volatility, forecast realized volatility, the gap and its uncertainty, for every trade.
+\item \textbf{Sell premium only with a defined worst case,} and only when the gap is wide enough to cover spreads (Chapter~36).
+\item \textbf{Do not run delta-hedged strategies in version one.} They need frequent hedging, tight cost control and a good volatility forecast.
+\item \textbf{Count hedge costs as strategy costs.} A protective put that is never exercised still reduces the return.
+\item \textbf{Check regime sensitivity.} Backtest through 2008, March 2020 and the 2018 volatility event (Chapters~34 and~38).
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Selling premium bets that implied volatility is too high. A covered call is long equity plus short volatility.
+\item Volatility arbitrage delta-hedges so that profit depends on realized versus implied volatility. A short hedged option wins when the stock moves less than implied.
+\item Delta-hedged option gains on the S\&P~500 have been negative on average, so buying volatility works against the premium.
+\item Hedging with options is insurance with a cost.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A short hedged call has \(\Gamma=0.05\) and theta \(+0.04\) per day. Estimate the profit for a \$1.50 move.
+\item What is the break-even daily move for those numbers?
+\item Implied volatility is 18\% and you forecast realized volatility of 22\%. Which side of the option do you take, and what do you hedge?
+\item Why is a covered call not a free income stream?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(-0.5\times0.05\times2.25+0.04=-0.056+0.04=-\$0.016\) per share.
+\item \(\sqrt{2\times0.04/0.05}=\sqrt{1.6}=\$1.26\).
+\item Buy the option (long volatility, since you expect more movement than priced) and delta-hedge it with shares.
+\item The premium compensates for giving up large gains and for the short-volatility risk, and the shares can still fall by far more than the premium.
+\end{enumerate}
+\end{example}

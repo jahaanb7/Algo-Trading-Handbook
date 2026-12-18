@@ -1,0 +1,149 @@
+\chapter{Random Walks, Brownian Motion and It\^o's Lemma}
+
+\begin{idea}[The one idea of this chapter]
+If each tiny move of a price is unpredictable and independent, then over time the price behaves like a drunken walk whose spread grows with the \emph{square root} of time. Taking this to the limit gives Brownian motion, and from it the standard model of a stock price: geometric Brownian motion. It is the model behind Black--Scholes (Chapter~14), and its one surprising feature, a small correction called It\^o's term, is what separates the \emph{average} growth of a stock from its \emph{typical} growth.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{4.0cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A cork bobbing in the water, pushed at random & A random walk & \S\ref{sec:rw}\\
+The limit of ever finer pushes & Brownian motion & \S\ref{sec:bm}\\
+A cork whose pushes scale with its size & Geometric Brownian motion (the stock model) & \S\ref{sec:gbm}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The random walk}
+\label{sec:rw}
+
+Imagine a player who flips a fair coin each second and steps one metre right on heads, one metre left on tails. After \(n\) steps the position is \(X_n=\xi_1+\dots+\xi_n\), where each step \(\xi_i\) is \(+1\) or \(-1\) with probability \(\tfrac12\). Each step has mean 0 and variance 1, and the steps are independent, so variances add (Chapter~7):
+\[
+E[X_n]=0,\qquad \mathrm{Var}(X_n)=n,\qquad \mathrm{SD}(X_n)=\sqrt n .
+\]
+After 100 steps the walker is typically about \(\sqrt{100}=10\) metres from the start, not 100. Spread grows with the square root of time, the same rule as the square-root-of-time scaling for volatility (Chapter~6).
+
+Bachelier used this idea to describe stock prices as early as 1900 \cite{bachelier1900}. If price changes are unpredictable, as the efficient-market argument of Chapter~1 suggests, a random walk is the natural first model. Samuelson later showed that properly anticipated prices must fluctuate randomly \cite{samuelson1965}.
+
+\section{Brownian motion}
+\label{sec:bm}
+
+Now make the steps smaller and faster. Let steps happen every \(\Delta t\) and have size \(\sqrt{\Delta t}\). Then after time \(t\) the variance is \(\frac{t}{\Delta t}\times\Delta t=t\) however small \(\Delta t\) is. In the limit we get a continuous random path.
+
+\begin{defn}[Definition: Brownian motion]
+A \term{Brownian motion} (or Wiener process) \(W_t\) is a random path with four properties. It starts at \(W_0=0\). Its paths are continuous. Its increments over non-overlapping intervals are independent. And each increment is normal: \(W_t-W_s\sim N(0,\,t-s)\) for \(s<t\).
+\end{defn}
+
+Two consequences you need. A small increment is \(dW\approx\sqrt{dt}\,Z\) with \(Z\) a standard normal draw, so a tiny step of time gives a step on the order of \(\sqrt{dt}\), much bigger than \(dt\). And so \((dW)^2\approx dt\): the square of the random part behaves like a non-random quantity. That last fact is the whole reason ordinary calculus fails here and It\^o's version is needed.
+
+\begin{example}[Sizes of motion]
+Take one year as \(t=1\) and one day as \(dt=1/252\). A Brownian increment over a day has standard deviation \(\sqrt{1/252}=0.063\), while \(dt=0.004\). The random step is sixteen times bigger than the time step, which is why the random part dominates on short horizons and the drift only shows over long ones.
+\end{example}
+
+\section{Geometric Brownian motion: the stock model}
+\label{sec:gbm}
+
+Adding a plain Brownian motion to a price could make it negative, and a \$1 move means more for a \$10 stock than a \$500 one. Instead, assume it is the \emph{percentage} change that is random.
+
+\begin{defn}[Definition: geometric Brownian motion (GBM)]
+A price \(S_t\) follows \term{geometric Brownian motion} if
+\[
+dS_t=\mu S_t\,dt+\sigma S_t\,dW_t .
+\]
+The constant \(\mu\) is the \term{drift} (the average growth rate) and \(\sigma\) is the \term{volatility}. In words: in each instant the price grows by \(\mu\,dt\) on average, plus a random kick proportional to the current price.
+\end{defn}
+
+To find what \(S_t\) itself looks like, we want the equation for its logarithm. For ordinary smooth functions, \(d\ln S=dS/S\). For GBM that is wrong, and the fix is the following.
+
+\subsection{It\^o's lemma}
+
+\begin{defn}[Definition: It\^o's lemma, one variable]
+If \(dS=a\,dt+b\,dW\) and \(f(S,t)\) is a smooth function, then
+\[
+df=\Bigl(f_t+a\,f_S+\tfrac12\,b^2 f_{SS}\Bigr)dt+b\,f_S\,dW,
+\]
+where subscripts are partial derivatives. The extra term \(\tfrac12 b^2 f_{SS}\,dt\) is the \term{It\^o correction}.
+\end{defn}
+
+Where does the extra term come from? A Taylor expansion of \(f\) to second order has a term \(\tfrac12 f_{SS}(dS)^2\). For smooth paths \((dS)^2\) is negligible, but here \((dS)^2=b^2(dW)^2=b^2\,dt\), which is the same size as the \(dt\) terms we keep, so it must stay \cite{ito1951}.
+
+Apply it to \(f=\ln S\), with \(a=\mu S\), \(b=\sigma S\). Then \(f_S=1/S\), \(f_{SS}=-1/S^2\), \(f_t=0\):
+\[
+d\ln S=\Bigl(\mu S\cdot\tfrac1S+\tfrac12\sigma^2S^2\cdot(-\tfrac1{S^2})\Bigr)dt+\sigma S\cdot\tfrac1S\,dW=\Bigl(\mu-\tfrac12\sigma^2\Bigr)dt+\sigma\,dW .
+\]
+This is a plain Brownian motion with drift, so integrating gives
+\[
+\ln S_T=\ln S_0+\Bigl(\mu-\tfrac12\sigma^2\Bigr)T+\sigma W_T,\qquad S_T=S_0\exp\!\Bigl[\bigl(\mu-\tfrac12\sigma^2\bigr)T+\sigma W_T\Bigr].
+\]
+So \(\ln S_T\) is normal with mean \(\ln S_0+(\mu-\tfrac12\sigma^2)T\) and standard deviation \(\sigma\sqrt T\), and \(S_T\) is \term{lognormal}: always positive and right-skewed.
+
+\subsection{Average versus typical}
+
+The \emph{average} price is \(E[S_T]=S_0e^{\mu T}\), but the \emph{median} (the typical outcome) is \(S_0e^{(\mu-\sigma^2/2)T}\), lower. The gap is the volatility drag of Chapter~6, now derived rather than guessed. The reason is that the average of \(e^X\) exceeds \(e^{\text{average of }X}\) when \(X\) varies (Jensen's inequality).
+
+\begin{example}[One year of GBM]
+Let \(S_0=100\), \(\mu=10\%\), \(\sigma=20\%\), \(T=1\).
+\begin{itemize}
+\item Average price: \(100e^{0.10}=\$110.52\).
+\item Median price: \(100e^{0.10-0.02}=100e^{0.08}=\$108.33\).
+\item About 68\% of outcomes lie within \(\pm1\) standard deviation of \(\ln S_T\): \(100\exp(0.08\pm0.20)\), from \(\$88.69\) to \(\$132.31\).
+\item Probability of ending below \$100: \(\ln S_T<\ln100\) means a standard normal below \(-0.08/0.20=-0.4\), probability \(\Phi(-0.4)=34.5\%\). So even with a \(+10\%\) average growth, a stock ends the year down more than a third of the time.
+\end{itemize}
+\end{example}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch10_gbm.pdf}
+\caption{4{,}000 simulated GBM paths with \(\mu=10\%\), \(\sigma=20\%\), five years (25 paths drawn). The shaded band holds the middle 80\% of outcomes. The average price (dashed) sits above the median (solid): a few big winners pull the average up. Simulated data.}
+\label{fig:gbm}
+\end{figure}
+
+\section{How good a model is it?}
+
+GBM is the standard simple model. It is also wrong in the ways Chapters~7 and~9 describe: real returns have fat tails, volatility clusters rather than staying constant, and prices sometimes jump. Option markets show the consequence: if GBM were true, every option on the same stock would imply the same volatility, and in reality they do not (Chapter~16). Treat GBM as a clean reference model, good for building intuition and a first price, and treat what it leaves out as the main source of risk.
+
+\begin{careful}[A simulation is only as true as its model]
+If your bot is tested on prices simulated from GBM, it is being tested on a market with no fat tails and constant volatility. It can pass such a test and fail in the real market. Use simulation to check code and arithmetic, and use real historical data (Part~VI) to judge strategies.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Know the difference between mean and median growth.} A forecast that says ``the stock grows 10\% a year'' says nothing about the typical path, which grows about \(\sigma^2/2\) slower.
+\item \textbf{Scale with \(\sqrt{\text{time}}\).} Spread over an option's life is \(\sigma\sqrt T\), and this enters every option calculation (Chapter~14).
+\item \textbf{Use GBM for unit tests, not for validation.} Simulated data should check the arithmetic of your pricing and risk code.
+\item \textbf{Remember the tails.} Add stress tests with jumps and volatility spikes that GBM omits.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A random walk adds independent steps, so its typical distance grows as \(\sqrt n\).
+\item Brownian motion is the continuous limit: \(W_t-W_s\sim N(0,t-s)\), and \((dW)^2\approx dt\).
+\item GBM, \(dS=\mu S\,dt+\sigma S\,dW\), models percentage moves. It\^o's lemma gives \(d\ln S=(\mu-\sigma^2/2)dt+\sigma\,dW\).
+\item The average price grows at \(\mu\), the median at \(\mu-\sigma^2/2\). Prices are lognormal.
+\item GBM omits fat tails, volatility clustering and jumps.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A random walk takes 400 independent steps of size \(\pm1\). What is the typical distance from the start?
+\item With \(S_0=50\), \(\mu=8\%\), \(\sigma=30\%\), \(T=1\), find the average and median price.
+\item For the same stock, find the probability that \(S_1<50\).
+\item Use It\^o's lemma on \(f=S^2\) for GBM. What is \(d(S^2)\)?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(\sqrt{400}=20\).
+\item Average \(50e^{0.08}=\$54.16\). Median \(50e^{0.08-0.045}=50e^{0.035}=\$51.78\).
+\item \(\ln S_1<\ln 50\) needs a standard normal below \(-0.035/0.30=-0.117\). \(\Phi(-0.117)\approx45.4\%\).
+\item \(f_S=2S\), \(f_{SS}=2\): \(d(S^2)=\bigl(2S\cdot\mu S+\tfrac12\sigma^2S^2\cdot2\bigr)dt+2S\cdot\sigma S\,dW=(2\mu+\sigma^2)S^2dt+2\sigma S^2dW\).
+\end{enumerate}
+\end{example}

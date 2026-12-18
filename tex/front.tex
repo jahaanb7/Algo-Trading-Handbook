@@ -1,0 +1,142 @@
+\documentclass[10.5pt,a4paper,open=any]{scrbook}
+\input{preamble}
+\newcommand{\row}[3]{{\sffamily\footnotesize\color{accent}#1} & #2 & \hfill{\sffamily\footnotesize #3}\\}
+\newcommand{\partrow}[3]{\multicolumn{3}{@{}l}{\rule{0pt}{2.2ex}\sffamily\bfseries\color{ink}#1\hfill\mdseries\footnotesize #2 \,|\, pp.\,#3}\\[-0.2ex]\multicolumn{3}{@{}l}{\color{rule}\rule{\linewidth}{0.4pt}}\\}
+\renewcommand{\subhead}[1]{\par\vspace{3.2mm}{\bfseries\color{ink}\normalsize #1}\par\vspace{0.8mm}}
+\begin{document}
+\pagestyle{empty}
+
+% ---------- PAGE 1: title + overview ----------
+{\sffamily\color{accent}\small\bfseries\MakeUppercase{A handbook before the build}\par}
+\vspace{2mm}
+{\sffamily\bfseries\fontsize{28}{31}\selectfont\color{ink} Markets, Math and\\ Options Trading Bots\par}
+\vspace{3mm}
+{\large\color{ink!80} Everything you need to understand before you tell an AI to build one.\par}
+\vspace{2mm}
+{\sffamily\small\color{ink!60} Written for a Canadian student who knows algebra, calculus, linear algebra and statistics, but is new to finance.\par}
+\vspace{4mm}
+\tikz\draw[accent,line width=1.2pt](0,0)--(\linewidth,0);
+
+\vspace{3mm}
+\begin{minipage}[t]{0.64\linewidth}
+\vspace{0pt}\small
+\subhead{What this book is}
+A reference you read once and come back to. It explains how markets work, the math behind prices and risk, how options work from scratch, how people have built trading bots before, why most of them lose money, and what you must decide before building your own. Every new word is defined where it first appears. Every formula comes with a plain-English reason and a worked number example.
+
+\subhead{What this book is not}
+It is not investment advice, and it does not promise profit. It does not build the bot. The last part turns everything you learned into a requirements document you can give to Claude Code.
+
+\subhead{Scope of your bot}
+\begin{itemize}[nosep,leftmargin=1.2em]
+\item \textbf{Market:} options on US-listed stocks and ETFs, plus the stocks themselves.
+\item \textbf{Speed:} one decision per hour. Not high-frequency.
+\item \textbf{Mode:} paper trading (fake money, real prices) only, until you decide otherwise.
+\item \textbf{Inputs:} price data, options chains, and news and sentiment as one input among others.
+\item \textbf{Cost:} everything free.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}
+\vspace{0pt}
+\begin{tcolorbox}[enhanced,colback=paper,colframe=rule,boxrule=0.4pt,arc=0pt]
+{\sffamily\bfseries\small\color{accent} AT A GLANCE}\par\vspace{1mm}
+{\sffamily\fontsize{26}{28}\selectfont\bfseries\color{ink} $\approx$350}\par
+{\sffamily\small pages planned\par}
+\vspace{2mm}
+{\sffamily\bfseries\fontsize{16}{18}\selectfont\color{ink} 8 parts}\par
+{\sffamily\small 43 chapters, 4 appendices\par}
+\vspace{2mm}
+{\sffamily\bfseries\fontsize{16}{18}\selectfont\color{ink} $\sim$120}\par
+{\sffamily\small figures and worked examples\par}
+\vspace{2mm}
+{\sffamily\bfseries\fontsize{16}{18}\selectfont\color{ink} 1 checklist}\par
+{\sffamily\small to hand to Claude Code\par}
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,colback=warn!6,colframe=warn,boxrule=0pt,leftrule=3pt,arc=0pt]
+{\sffamily\bfseries\small\color{warn} STATUS}\par
+{\sffamily\small All eight parts (Chapters 1 to 43) and the four appendices are written. The page counts in the outline are targets, not measured.\par}
+\end{tcolorbox}
+\end{minipage}
+
+\subhead{How each chapter is laid out}
+\begin{tabular}{@{}p{0.31\linewidth}p{0.31\linewidth}p{0.31\linewidth}@{}}
+\tcbox[on line,colback=accent!6,colframe=accent,boxrule=0pt,leftrule=3pt,arc=0pt,boxsep=2pt]{\sffamily\small Intuition boxes} &
+\tcbox[on line,colback=ink!5,colframe=ink,boxrule=0pt,leftrule=3pt,arc=0pt,boxsep=2pt]{\sffamily\small Definition boxes} &
+\tcbox[on line,colback=warn!6,colframe=warn,boxrule=0pt,leftrule=3pt,arc=0pt,boxsep=2pt]{\sffamily\small Watch-out boxes}\\[-1mm]
+{\footnotesize The idea in plain words, before any symbols.} &
+{\footnotesize Each new term, defined once and gathered in the glossary.} &
+{\footnotesize Where people lose money or fool themselves.}
+\end{tabular}
+
+\subhead{How to read it}
+{\small\setlength{\parskip}{0pt} If finance is new to you, read Parts I and III in order and skim Part II for the notation. If you want to get to the design decisions quickly, read Part VI (testing) and Part VIII (your bot) first, then follow the cross-references back.}
+\newpage
+
+% ---------- PAGES 2-3: outline ----------
+{\bfseries\fontsize{22}{26}\selectfont\color{ink} Outline\par}
+\vspace{3mm}
+\renewcommand{\arraystretch}{0.9}\footnotesize
+\begin{longtable}{@{}p{0.05\linewidth}p{0.80\linewidth}p{0.10\linewidth}@{}}
+\partrow{Part I \; How Markets Work}{what you are trading against}{5--44}
+\row{1}{What a market is: price as an agreement, supply and demand}{5}
+\row{2}{Exchanges, order books, bid and ask, order types (market, limit, stop)}{12}
+\row{3}{Who is in the market: brokers, market makers, clearing houses, institutions, retail}{20}
+\row{4}{Stocks, ETFs, indices, dividends, splits: the things options are written on}{28}
+\row{5}{Canada and the US: CIRO, SEC, FINRA, trading hours, taxes, TFSA and business-income risk}{36}
+\partrow{Part II \; The Math Toolkit}{every formula later is built from these}{45--98}
+\row{6}{Returns, log returns, compounding, annualizing}{45}
+\row{7}{Probability and distributions: normal, fat tails, skew}{54}
+\row{8}{Statistics: estimating, confidence, hypothesis tests, p-hacking}{64}
+\row{9}{Time series: autocorrelation, stationarity, volatility clustering}{74}
+\row{10}{Random walks, Brownian motion, It\^o's lemma, geometric Brownian motion}{83}
+\row{11}{Linear algebra and optimization: covariance, regression, gradient descent}{91}
+\partrow{Part III \; Options from Zero}{the core of your bot}{99--176}
+\row{12}{What an option is: calls, puts, strike, expiry, premium, contracts of 100}{99}
+\row{13}{Payoff diagrams and profit-and-loss at expiry}{108}
+\row{14}{Pricing: no-arbitrage, put-call parity, binomial trees, Black--Scholes}{116}
+\row{15}{The Greeks: delta, gamma, theta, vega, rho, derived and drawn}{127}
+\row{16}{Implied volatility, the smile, the surface, volatility versus realized}{138}
+\row{17}{Defined-risk strategies: long options, vertical spreads, iron condors, covered calls, cash-secured puts}{148}
+\row{18}{Undefined-risk strategies: naked calls and puts, straddles, ratio spreads (explained, forbidden for the bot)}{158}
+\row{19}{Exercise, assignment, early exercise, pin risk, dividends, expiry mechanics}{166}
+\row{20}{Trading volatility itself: variance risk premium, term structure}{172}
+\partrow{Part IV \; Risk and Sizing}{how not to blow up}{177--206}
+\row{21}{Position sizing: fixed fraction, Kelly criterion, fractional Kelly}{177}
+\row{22}{Portfolio theory: diversification, mean--variance, correlation}{185}
+\row{23}{Risk measures: drawdown, value at risk, expected shortfall, Greeks limits}{193}
+\row{24}{Risk of ruin and why survival beats optimization}{200}
+\partrow{Part V \; Strategy Families}{each with pros, cons, when to use it}{207--262}
+\row{25}{Trend following and momentum}{207}
+\row{26}{Mean reversion}{215}
+\row{27}{Pairs trading and statistical arbitrage}{223}
+\row{28}{Volatility strategies: selling premium, volatility arbitrage, hedging}{231}
+\row{29}{Market making}{239}
+\row{30}{Machine learning: features, labels, leakage, regularization, what actually works}{245}
+\row{31}{Reinforcement learning: the idea, and why it is hard to trust}{253}
+\row{32}{News and sentiment as an input: sources, timestamps, language models, event risk}{257}
+\partrow{Part VI \; Testing Honestly}{most bots die here}{263--300}
+\row{33}{Data: bars, options chains, survivorship, corporate actions, free sources}{263}
+\row{34}{Backtesting: design, look-ahead bias, event-driven simulators}{270}
+\row{35}{Overfitting, multiple testing, deflated Sharpe, out-of-sample discipline}{278}
+\row{36}{Costs: spreads, slippage, fees, fills on options}{285}
+\row{37}{Walk-forward testing and paper trading: what counts as proof}{292}
+\partrow{Part VII \; History and Case Studies}{how people built bots, and what broke}{301--322}
+\row{38}{Thorp, Renaissance, LTCM, the 2010 flash crash, Knight Capital, the 2018 volatility ETN collapse, retail bots}{301}
+\partrow{Part VIII \; Designing Your Bot}{from knowledge to a build spec}{323--348}
+\row{39}{Architecture: data, signals, risk, execution, logging, scheduler}{323}
+\row{40}{Broker and data options for Canadians, and what is free}{329}
+\row{41}{Safety: hard limits, kill switch, paper-to-live gate, secrets handling}{334}
+\row{42}{Monitoring and the daily summary report}{339}
+\row{43}{Your requirements checklist and a spec to give Claude Code}{343}
+\partrow{Appendices}{reference}{349--360}
+\row{A}{Glossary of every term}{349}
+\row{B}{Formula sheet}{353}
+\row{C}{Further reading and primary sources}{357}
+\row{D}{Notation and symbols}{359}
+\end{longtable}
+
+\vspace{1mm}
+\begin{tcolorbox}[enhanced,boxsep=1pt,colback=ink!5,colframe=ink,boxrule=0pt,leftrule=3pt,arc=0pt]
+{\sffamily\bfseries\small\color{ink} HOW EVERY CLAIM IS SOURCED}\par
+{\small Facts about rules, brokers and history cite a primary source (regulator, exchange, broker documentation, or the original paper) in a reference list. Where I could not confirm a fact, the book says so instead of guessing.}
+\end{tcolorbox}
+\end{document}

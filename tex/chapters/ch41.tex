@@ -1,0 +1,134 @@
+\chapter{Safety: Hard Limits, Kill Switch, Paper-to-Live Gate and Secrets}
+
+\begin{idea}[The one idea of this chapter]
+Safety is not a feature added at the end. It is a list of things the bot is physically unable to do. Chapters~18, 24 and~37 gave the reasons. This chapter turns them into a checklist you can test: the hard limits and where they live, how the kill switch works, the gate between paper and live money, and how to keep the broker's keys secret. Everything here is a requirement for the spec in Chapter~43.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The padlock on the strongroom and who holds the key & Secrets (API keys) & \S\ref{sec:secrets}\\
+The gate between the practice harbour and the real one & The paper-to-live gate & \S\ref{sec:gate}\\
+The bell, and the rule that it cannot be silenced from inside the hall & The independent kill switch & \S\ref{sec:ks}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Hard limits}
+
+\begin{defn}[Definition: hard limit]
+A \term{hard limit} is a rule enforced by code that cannot be changed by the strategy or by a runtime setting. Breaking it is not an exception to handle; the action simply does not happen.
+\end{defn}
+
+Starting values are decisions for you to make and write down; Chapter~24 gave typical ranges, which are design choices, not derived results.
+
+\begin{center}
+\small
+\begin{tabular}{p{4.1cm}p{9.3cm}}
+\toprule
+Limit & Rule\\
+\midrule
+Defined risk only & Reject any order whose maximum loss cannot be computed from its legs (Chapter~18)\\
+Per-trade risk & Maximum loss of one position \(\le\) a set percentage of the account (Chapter~21)\\
+Total open risk & Sum of maximum losses \(\le\) a set percentage\\
+Daily loss & No new positions after a set loss in a day\\
+Drawdown halt & Stop trading at a set drawdown from peak, and require a human to restart\\
+Order size & Maximum contracts per order and per underlying\\
+Order rate & Maximum orders per minute and per day\\
+Price sanity & Limit price within a set distance of the current mid; reject outliers\\
+Liquidity & Minimum open interest and volume, maximum spread (Chapter~36)\\
+Events & No positions through scheduled events (earnings, central-bank dates)\\
+Expiry & Close short legs before the final day (Chapter~19)\\
+Universe & Only a fixed, reviewed list of underlyings\\
+Mode & Paper or live set by one setting, checked at start and shown in every log\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Where to put them: in the risk layer, in a module that the strategy code cannot import. Also repeat the most important ones (order size, order rate, mode) in the execution module, so a bug in one place does not remove protection.
+
+\section{The kill switch}
+\label{sec:ks}
+
+Chapter~24 described the design. As requirements:
+\begin{itemize}
+\item It runs in a \emph{separate process}, started by a different mechanism than the bot, so one crash does not take down both.
+\item It reads the broker's records (positions, orders, account value), not the bot's own state.
+\item It can trigger on: daily loss, drawdown, unexplained position differences, order rate, a missing heartbeat from the bot, stale data, and a manual command.
+\item When triggered, it first cancels open orders and blocks new ones. Whether it also closes positions is a decision to take in advance (closing in a panic crosses wide spreads, but leaving positions open leaves risk). A defined-risk book usually can be left alone while a human looks.
+\item It defaults to stopping: if it cannot reach the broker or reads nonsense, it blocks trading.
+\item It sends an alert (Chapter~42), and the bot restarts only by a manual step.
+\item It is \textbf{tested}: each trigger is exercised in paper trading, with a record showing orders stopped.
+\end{itemize}
+
+\section{The paper-to-live gate}
+\label{sec:gate}
+
+Chapter~37 gave the stages. The scope of this book is paper trading only until you decide otherwise. A gate has these properties:
+\begin{itemize}
+\item \textbf{Written criteria,} fixed in advance, for each stage, including stop criteria.
+\item \textbf{A human decision.} The bot cannot promote itself. Going live is a deliberate change of a credential and a setting, by you, after reading the evidence report.
+\item \textbf{Minimum size first,} with limits tightened, not loosened, for the first live period.
+\item \textbf{Separate credentials} for paper and live, held in different places, so a mistake in configuration cannot send a live order.
+\item \textbf{Visible mode.} Every log line, report and alert states PAPER or LIVE.
+\end{itemize}
+
+\section{Secrets}
+\label{sec:secrets}
+
+An API key can place orders. Treat it like a bank card and PIN.
+\begin{itemize}
+\item \textbf{Never put keys in the code, in the repository, in logs, or in screenshots.} A key pushed to a public repository can be found by automated scanners within minutes, so if it happens, revoke the key at once.
+\item \textbf{Keep keys in environment variables or the operating system's keychain,} loaded at start. Use a \texttt{.gitignore} entry for any local file that holds them.
+\item \textbf{Least privilege.} If the broker offers keys that can read but not trade, use those for data and monitoring. Use the trading key only in execution.
+\item \textbf{Rotate keys} periodically and after any suspicion.
+\item \textbf{Separate keys for paper and live.}
+\item \textbf{Protect the machine:} screen lock, disk encryption, software updates. A bot on a laptop that sleeps needs a plan for missed cycles.
+\item \textbf{Treat untrusted text as data.} If a language model reads news (Chapter~32), it must not be able to change limits, call the broker or see the keys.
+\end{itemize}
+
+\section{When the machine fails}
+
+An hourly bot on a personal computer will meet sleep, network loss, power cuts and updates. Decide in advance: a missed cycle means no trading, never a catch-up burst of orders. On restart the bot reconciles first (Chapter~39). Open positions are defined-risk, so a few missed hours are acceptable, and the daily report must say that cycles were missed.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Write every hard limit as code and as a test,} in the risk layer, with the key ones repeated in execution.
+\item \textbf{Run the kill switch separately,} reading broker data, and rehearse every trigger.
+\item \textbf{Make going live a human act} with written criteria, separate credentials and tightened limits.
+\item \textbf{Keep secrets out of code and logs,} use least-privilege keys, and rotate them.
+\item \textbf{Never let missed cycles cause catch-up trading.}
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Hard limits are enforced by code and cannot be overridden by the strategy.
+\item The kill switch is separate, reads broker records, defaults to stopping, and is tested.
+\item The paper-to-live gate is a written, human decision with separate credentials.
+\item Secrets stay out of code and logs, with least-privilege keys.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Why should the paper and live keys be kept in different places?
+\item You accidentally push a key to a public repository. What do you do first?
+\item Why must the kill switch read the broker's records and not the bot's?
+\item The computer slept for three hours. What should the bot do on waking?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item So that a configuration mistake cannot send a live order from a paper setup, or the reverse.
+\item Revoke the key at the broker immediately, then create a new one and clean up the repository.
+\item If the bot's own state is wrong (the case you most need to catch), a switch that reads it would be wrong too.
+\item Reconcile with the broker, skip the missed cycles without catching up, and continue only if the books match. The daily report notes the gap.
+\end{enumerate}
+\end{example}

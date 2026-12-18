@@ -1,0 +1,364 @@
+\chapter{Exchanges, Order Books and Orders}
+
+\begin{idea}[The one idea of this chapter]
+A market is not a single price. It is a list of everyone's offers, ranked by price. When you ``buy at the market'' you are not paying \emph{the} price. You are eating through that list from the cheapest offer upward. Understanding the list is what lets a bot estimate what a trade will really cost.
+\end{idea}
+
+\section{The Harbour: one picture for the whole book}
+
+Finance is full of new words, and each one is easier to remember if it attaches to something you already picture. So this book uses \emph{one} running picture, and every later chapter adds to it instead of starting a new one. Here it is.
+
+Imagine a harbour town. Fishing boats come in each morning. On the quay stands a covered fish hall where buyers and sellers trade crates of fish. A tall chalkboard in the hall lists every offer anyone has made. A harbour master enforces the rules. When the weather turns, prices change before the boats even come in.
+
+{\small
+\begin{longtable}{p{3.6cm}p{5.2cm}p{5.3cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The harbour town & The whole financial market & This chapter\\
+The fish hall & An exchange: a venue with fixed rules & \S\ref{sec:exchange}\\
+A crate of fish & One share (or other asset) & \S\ref{sec:exchange}\\
+The chalkboard of offers & The order book & \S\ref{sec:book}\\
+Chalking up a price and waiting & A limit order & \S\ref{sec:orders}\\
+``Give me whatever is cheapest'' & A market order & \S\ref{sec:orders}\\
+``If the price falls to \$48, sell my crates'' & A stop order & \S\ref{sec:orders}\\
+A night storm that closes the hall & An overnight gap & \S\ref{sec:orders}\\
+The harbour master's daily log & A candlestick chart & \S\ref{sec:candles}\\
+The harbour master & The regulator & \S\ref{sec:exchange}\\
+\midrule
+The dockhand & A broker & Chapter~3\\
+The flood fund & Investor-protection fund (SIPC, CIPF) & Chapter~3\\
+The clerk who holds money and crates & A clearing house (NSCC, OCC) & Chapter~3\\
+The warehouse ledger of owners & A depository & Chapter~3\\
+The cannery / the family buying a crate & An institution / a retail trader & Chapter~3\\
+A fishing boat & A company & Chapter~4\\
+The scoreboard of how boats are doing & An index & Chapter~4\\
+A mixed basket of crates sold as one & An ETF & Chapter~4\\
+The boat's profit share, and its cut-off day & A dividend, the ex-dividend date & Chapter~4\\
+Repacking each crate into two half-crates & A stock split & Chapter~4\\
+Two neighbouring harbours; their harbour masters & US and Canadian markets; SEC, FINRA, CIRO & Chapter~5\\
+Days the hall is shut; the toll between harbours & Holidays; currency conversion & Chapter~5\\
+The toll-keeper; the sealed cold-store & The tax authority; a TFSA & Chapter~5\\
+\midrule
+The water level at the quay; how high a wave rose & Asset price; a return & Chapter~6\\
+How choppy the water is & Volatility & Chapter~6\\
+A tally of every day's wave height; rogue waves & A return distribution; fat tails & Chapter~7\\
+Storms that push the water down more often than up & Negative skew & Chapter~7\\
+Judging the climate from a few weeks of tides & Sampling and estimation & Chapter~8\\
+Searching a hundred weather charts until one shows a pattern & Data mining, p-hacking & Chapter~8\\
+Storm seasons and calm seasons & Volatility clustering & Chapter~9\\
+A cork pushed at random; one whose pushes scale with its size & Random walk; geometric Brownian motion & Chapter~10\\
+Two boats on the same tide; the best line through the catch records & Correlation; regression & Chapter~11\\
+Walking downhill in fog to the harbour floor & Gradient descent & Chapter~11\\
+A reservation ticket; storm insurance on a crate & Call option; put option & Chapter~12\\
+The price on the ticket; the last day of cover; the fee & Strike; expiry; premium & Chapter~12\\
+The insurer; the clerk who guarantees the insurer pays & Option writer; OCC & Chapter~12\\
+A chart of what the ticket pays on the last day & Payoff diagram; breakeven & Chapter~13\\
+A policy's fee must match the cost of building the cover yourself & No-arbitrage pricing; Black--Scholes & Chapter~14\\
+Crates' worth of price movement carried by the ticket & Delta & Chapter~15\\
+The ticket's rent, ticking away each day & Theta & Chapter~15\\
+The fee rising when the storm forecast worsens & Vega & Chapter~15\\
+The storm forecast hidden inside the fee & Implied volatility & Chapter~16\\
+Insurers charging more for the worst storms & Skew and smile; term structure & Chapter~16\\
+The harbour's gauge of how nervous everyone is & The VIX & Chapter~16\\
+Cover with a deductible and a ceiling & A vertical spread & Chapter~17\\
+Selling calm-weather cover at both ends & An iron condor & Chapter~17\\
+An insurer with no reserves, promising to cover any storm & Naked (uncovered) options; margin & Chapter~18\\
+Filing a claim; the insurer told to pay & Exercise; assignment & Chapter~19\\
+Claiming early before a bonus is paid out & Early exercise near a dividend & Chapter~19\\
+Insurers charging more than average claims cost & The variance risk premium & Chapter~20\\
+How many crates' worth of savings to stake on one trip; the captain's staking rule & Position size; the Kelly criterion & Chapter~21\\
+Several boats in different seas; boats caught by the same storm & Diversification; correlation & Chapter~22\\
+The lowest savings sank below their peak; the water line a bad day crosses one day in twenty & Drawdown; VaR and expected shortfall & Chapter~23\\
+The harbour master's bell that closes the hall; savings running out & A kill switch; risk of ruin & Chapter~24\\
+Following a tide that has been coming in for weeks & Trend following, momentum & Chapter~25\\
+A cork on a rubber band, pulled back to its mooring & Mean reversion & Chapter~26\\
+Two boats working the same waters; the gap between their catches & Pairs trading, the spread & Chapter~27\\
+Writing storm cover; hedging crate-price moves so only the forecast matters & Selling premium; delta-hedged volatility trades & Chapter~28\\
+The dealer who always quotes a price to buy and to sell & A market maker & Chapter~29\\
+The clues a weather-watcher reads; peeking at tomorrow's tide table & Features; leakage & Chapter~30\\
+A young captain learning from the profit of each trip & Reinforcement learning & Chapter~31\\
+The mood of the dockside gossip; a scheduled storm everyone knows is coming & Sentiment; event risk & Chapter~32\\
+The harbour master's daily log; a log that kept only the boats still afloat & Price bars; survivorship bias & Chapter~33\\
+Replaying old logbooks; reading tomorrow's page before sailing today & A backtest; look-ahead bias & Chapter~34\\
+Asking a hundred forecasters and crowning the one who got last month right & Multiple testing; deflated Sharpe ratio & Chapter~35\\
+The dealer's gap; the harbour toll and clerk's fee & Bid-ask spread; commissions and slippage & Chapter~36\\
+Practising on one season, sailing the next; a sea trial with an empty hold & Walk-forward testing; paper trading & Chapter~37\\
+A captain who found one reliable current; a fleet that borrowed too much; a crew sent out with the wrong orders & Edge (Thorp); leverage (LTCM); software failure (Knight) & Chapter~38\\
+The bell each hour; the customs officer; the clerk comparing ledgers & Scheduler; risk layer; reconciler & Chapter~39\\
+A telephone line to the dockhand; a practice harbour; a price board 15 minutes old & Broker API; paper account; delayed data & Chapter~40\\
+The padlock and its key; the gate between practice and real harbour & Secrets; the paper-to-live gate & Chapter~41\\
+The lookout's bell; the harbour master's evening report & Alerts; the daily summary & Chapter~42\\
+The plans drawn before the first plank is cut & The requirements specification & Chapter~43\\
+\bottomrule
+\end{longtable}}
+
+Each later chapter adds rows to this table. Rows for Chapters 3 to 43 are already included below the line, with the options chapters (storm insurance for a catch) running from Chapter 12 onward. Every chapter of the book adds its own rows. When you meet a new term, ask which part of the Harbour it belongs to. That is usually the fastest way to see what it does.
+
+\section{What an exchange is}
+\label{sec:exchange}
+
+In Chapter~1, buyers and sellers found each other by some unspecified method. An \term{exchange} is the organized version: a venue with fixed rules about who can trade, how orders are matched, how trades are reported, and how problems are handled. It is the fish hall of the Harbour, not the street corner.
+
+\begin{defn}[Definitions: exchange, matching engine, clearing]
+An \term{exchange} is a regulated venue where buyers' and sellers' orders meet. Its \term{matching engine} is the computer program that pairs a buy order with a sell order by the exchange's rules. After a match, a separate step called \term{clearing} guarantees both sides keep their promises: the buyer's money and the seller's asset do change hands. Chapter~3 explains clearing houses.
+\end{defn}
+
+\subsection{More than one fish hall}
+
+The United States does not have one stock exchange. The best known are the New York Stock Exchange (NYSE) and Nasdaq, and there are others. A share of the same company can trade at several venues at once. Options trade on roughly 17 or 18 exchanges, depending on the source and the date (counts of 16 to 20 appear because venues open and close, and sources count index-only venues differently). Cboe, which began as the Chicago Board Options Exchange, is the best known.
+
+If the same crate sells in several halls, prices could differ. Two ideas keep them in line.
+
+\begin{itemize}
+\item The \term{National Best Bid and Offer (NBBO)} is the highest bid and the lowest ask across all US stock venues at that moment. Regulation NMS, an SEC rule adopted in 2005, includes an ``order protection rule'' meant to stop a venue from filling your order at a worse price than a better one displayed elsewhere. In June 2026 the SEC proposed removing that rule. I could not confirm whether the change is final, so treat the exact rule as something to re-check when you build \cite{regnms2005}.
+\item For options, every exchange sends its quotes and trades to a shared feed run by the \term{Options Price Reporting Authority (OPRA)}, so the market has one combined view.
+\end{itemize}
+
+In Canada the main exchange is the Toronto Stock Exchange (TSX), which uses the same 9:30--16:00 Eastern hours as New York. Your bot will trade US-listed options, so US venues are what matter for the build.
+
+\begin{careful}[Which prices does your bot see?]
+A free data feed often shows only one venue's quotes, or quotes that are delayed. A bot that decides on stale or partial prices is deciding on a picture of the market that no longer exists. Chapter~33 lists what free data can and cannot give you.
+\end{careful}
+
+\section{The order book}
+\label{sec:book}
+
+The chalkboard in the fish hall is the \term{order book}: a live list of every waiting offer, grouped by price. Buyers' offers (\term{bids}) are on one side, sellers' offers (\term{asks}) on the other.
+
+\begin{defn}[Definitions: order book, depth, mid-price]
+The \term{order book} lists the quantity waiting at each price level. The \term{best bid} is the highest price any buyer is waiting to pay, and the \term{best ask} is the lowest price any seller is waiting to accept. The \term{depth} at a price is the number of shares waiting there. The \term{mid-price} is the average of the best bid and best ask.
+\end{defn}
+
+Figure~\ref{fig:book} shows a small book. The best bid is \$59.90 and the best ask is \$60.10. There is nothing between them: if a buyer were willing to pay \$60.00 and a seller were willing to accept \$60.00, they would simply trade, so a gap means nobody agrees yet. The gap is the \term{spread}, here \$0.20. The mid-price is \((59.90+60.10)/2=\$60.00\).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch02_book.pdf}
+\caption{A small order book for a stock (illustrative numbers). Buyers wait on the left, sellers on the right, with the biggest bars showing the most shares. The dark orange bars are the offers that a 500-share market buy would use up.}
+\label{fig:book}
+\end{figure}
+
+\subsection{Why the spread exists}
+
+In the Harbour, picture a fishmonger who stands at the hall's door and always has two prices chalked up: ``I'll buy your crates at \$59.90, and I'll sell you crates at \$60.10.'' He is ready to deal with whoever arrives, immediately. In return he earns the \$0.20 difference. That difference pays him for two things: keeping fish in stock (risk, in case the price moves against him before he can resell), and being there at all (convenience for everyone else). Real firms doing this are called \term{market makers} (Chapter~3). The spread is the price you pay for being able to trade \emph{right now}.
+
+\begin{idea}[Every trade starts with a small loss]
+If you buy at the ask (\$60.10) and sell straight back at the bid (\$59.90), you lose \$0.20 per share even though the ``price'' never moved. A strategy has to earn this back, over and over, before it makes a cent. For a stock like Apple the spread is typically one cent. For options it is much wider. This is the single most common reason that a strategy which looks great on a chart loses money when it is traded.
+\end{idea}
+
+\subsection{Who goes first? Price--time priority}
+
+When several offers wait at the same price, which one trades first? The most common rule is \term{price--time priority}: better prices go first, and at the same price, the offer that arrived first goes first. (Some options exchanges use other rules, for example sharing a fill among everyone at the price in proportion to size. The principle that better price wins is the same.)
+
+\begin{example}[First in line]
+Three sellers wait at \$60.10, in this order of arrival:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Seller & Arrived & Shares\\
+\midrule
+A & 9:30:01 & 100\\
+B & 9:30:05 & 50\\
+C & 9:31:00 & 50\\
+\bottomrule
+\end{tabular}
+\end{center}
+That is the 200 shares in Figure~\ref{fig:book}. A buyer arrives wanting 120 shares at \$60.10. Seller A fills first (100 shares), then B fills the remaining 20 of its 50. Seller C gets nothing and stays in line with all 50 shares. Arriving earlier is rewarded, which is why speed matters so much to high-frequency firms. Your hourly bot will not win this race, so it must not rely on being first in line.
+\end{example}
+
+\section{Order types}
+\label{sec:orders}
+
+An \term{order} is an instruction to the exchange, through your broker. Every order says what to trade, how much, and \emph{how} to trade it. The ``how'' is the order type.
+
+\subsection{Market orders: certainty of trading, uncertainty of price}
+
+A \term{market order} says ``buy (or sell) now at the best prices available''. It is the ``give me whatever is cheapest'' call in the fish hall. It trades immediately, but you do not know the price in advance, because it takes offers from the best price outward until your quantity is filled. This is called \term{walking the book}.
+
+\begin{example}[A 500-share market buy in Figure~\ref{fig:book}]
+Only 200 shares wait at the best ask (\$60.10). The next 300 are at \$60.20.
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Level & Shares taken & Price & Cost\\
+\midrule
+Best ask & 200 & \$60.10 & \$12{,}020\\
+Next level & 300 & \$60.20 & \$18{,}060\\
+\midrule
+Total & 500 & & \$30{,}080\\
+\bottomrule
+\end{tabular}
+\end{center}
+The average price is \(30{,}080/500=\$60.16\). That is \$0.06 above the best ask and \$0.16 above the mid-price. The extra cost compared with the mid-price, \(0.16\times500=\$80\), is called \term{slippage}: the gap between the price you expected and the price you got.
+\end{example}
+
+\begin{careful}[Rule for the bot: no market orders on options]
+Option order books are thin. A market order can walk the book through very wide gaps. Your bot should send options orders as limit orders only, with a price it has chosen, and treat market orders as forbidden. This will go into the requirements checklist in Chapter~43.
+\end{careful}
+
+\subsection{Limit orders: certainty of price, uncertainty of trading}
+
+A \term{limit order} says ``trade only at this price or better''. A buy limit at \$60.00 will never pay more than \$60.00. If nobody sells that low, the order waits on the chalkboard. Your order has joined the book, as in Figure~\ref{fig:book}.
+
+\begin{itemize}
+\item Market order: you are sure to trade, and unsure about the price.
+\item Limit order: you are sure about the price, and unsure whether you will trade at all.
+\end{itemize}
+
+A \term{marketable limit order} is a limit order priced so that it trades immediately (for example, a buy limit at \$60.20 when the best ask is \$60.10). It trades right away, but never at a price worse than \$60.20. This is the safe way to be quick: it behaves like a market order with a ceiling on the price.
+
+\begin{example}[The trade-off, in numbers]
+An option has a bid of \$2.10 and an ask of \$2.30, so the mid-price is \$2.20 and the half-spread is \$0.10. You want to buy.
+\begin{itemize}
+\item Buy at the ask: you fill at once and pay \$0.10 above mid.
+\item Rest a limit at the mid-price (\$2.20): if it fills, you pay \$0.00 above mid, but it may not fill.
+\end{itemize}
+Suppose a limit at mid fills 40\% of the time. In the other 60\% you still want the position, so you cross and pay the ask. Your average extra cost is \(0.4\cdot0+0.6\cdot0.10=\$0.06\) per share, saving \$0.04 per share, or \$4 per 100-share contract. That is a real saving, but see the warning below.
+\end{example}
+
+\begin{careful}[Limit orders fill when you least want them to]
+A resting buy order fills most readily when the price is falling \emph{through} it. If other traders know something bad, they sell to you, and you buy just before the price drops further. Traders call this \term{adverse selection}: the orders that do get filled are biased toward the bad ones. Part of the saving in the example above is paid back this way. When you test a strategy (Part~VI), you must not assume that a limit order at the mid-price fills whenever the price touches it.
+\end{careful}
+
+\subsection{Stop orders, and the night storm}
+
+A \term{stop order} is a dormant order that wakes up when the price reaches a trigger. A sell stop at \$48 on shares you own means: ``if the price falls to \$48, sell my shares''. People use it to limit losses without watching the screen. But what happens next depends on the type of stop.
+
+\begin{itemize}
+\item \term{Stop (stop-market)}: when the trigger is hit, it becomes a market order. It will sell, but at whatever price is available.
+\item \term{Stop-limit}: when the trigger is hit, it becomes a limit order at a price you set. It protects the price, but may not sell at all.
+\end{itemize}
+
+\begin{example}[The storm]
+You own 100 shares that closed Monday at \$50.00. You place a sell stop at \$48.00, expecting to lose at most \$2.00 per share (\$200). Overnight, bad news arrives and the stock \emph{opens} Tuesday at \$44.00. No trades happened between \$50 and \$44, so the price never passed through \$48 on the way down. This jump is called a \term{gap}. Your stop triggers at the open and sells near \$44.00.
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & Price per share & Loss on 100 shares\\
+\midrule
+What you expected & \$48.00 & \$200\\
+What a stop-market gets & about \$44.00 & about \$600\\
+A stop-limit at \$47.50 & does not fill & you still own shares worth \$44\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{example}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch02_gap_stop.pdf}
+\caption{A gap. Day 1 closes at \$50. Overnight news pushes the next opening to \$44, skipping \$48 entirely, so a sell stop at \$48 trades near \$44. (Illustrative candles.)}
+\label{fig:gapstop}
+\end{figure}
+
+In the Harbour: you told the dockhand to sell if the price fell to \$48, but a storm closed the hall overnight. When it reopened, the price was already \$44. The dockhand cannot sell at a price that was never offered. Overnight gaps, earnings news and weekends are the storms of the market, and no order type can promise a fill price through them. The SEC's investor guidance makes the same warning: a stop order becomes a market order when triggered, and the price can differ significantly from the stop price in fast markets \cite{secordertypes}.
+
+\subsection{How long an order lives: time in force}
+
+Each order also carries a lifetime, called its \term{time in force}.
+
+\begin{center}
+\small
+\begin{tabular}{p{2.4cm}p{12cm}}
+\toprule
+Code & Meaning\\
+\midrule
+Day & Cancel at the end of the trading day if not filled. A common default.\\
+GTC & ``Good till cancelled'': stays until you cancel it (brokers set a maximum, often 60 to 90 days).\\
+IOC & ``Immediate or cancel'': fill whatever you can right now, cancel the rest.\\
+FOK & ``Fill or kill'': fill the whole order right now, or cancel it entirely.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For an hourly bot, \emph{Day} orders that it re-evaluates each hour are the simplest and safest. An order the bot forgot about is a liability. The bot must always know exactly what is working in the market (Chapter~39).
+
+\section{From trades to candles}
+\label{sec:candles}
+
+Every trade is recorded with its time, price and size. A busy stock may have thousands of trades per minute, which is too much to look at. So we summarize each time window with four prices and one quantity, known as \term{OHLCV}.
+
+\begin{defn}[Definitions: OHLCV and bar]
+For each window of time (a \term{bar}), record: the \term{Open} (first trade price), the \term{High} (highest trade price), the \term{Low} (lowest trade price), the \term{Close} (last trade price), and the \term{Volume} (total shares traded). An \term{hourly bar} uses a one-hour window.
+\end{defn}
+
+The \term{candlestick} is a picture of one bar, and it is the standard way to draw one. It was developed by Japanese rice traders long ago. In the Harbour, it is the harbour master's log entry for one boat's day: where it set out, how far out it ventured, how far back it came, and where it ended up.
+
+\begin{itemize}
+\item The \term{body} is the box between the open and the close. If the close is above the open, the price rose during the bar (green in this book). If the close is below the open, it fell (orange).
+\item The \term{wicks} (also called \term{shadows}) are thin lines sticking out of the body. The upper wick reaches the high, and the lower wick reaches the low.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch02_ticks_to_candle.pdf}
+\caption{Left: the 28 individual trades of one simulated hour. Right: the single candle that summarizes them. The body spans open (\$50.00) to close (\$49.43), so it fell, and the upper wick shows that the price briefly reached \$50.70. The close equals the low here, so there is no lower wick.}
+\label{fig:ticks}
+\end{figure}
+
+\begin{example}[Reading a candle]
+Six trades happen in one hour at \$100, \$101, \$99, \$103, \$98, \$102, in that order. The candle is: open 100, high 103, low 98, close 102. The body goes from 100 up to 102 (a rise of \$2). The upper wick is \(103-102=\$1\) long. The lower wick is \(100-98=\$2\) long. A long wick means the price travelled far and was pushed back, so it tells you the \emph{range} of the hour, not just where it ended.
+\end{example}
+
+Figure~\ref{fig:candles} shows what a chart of such bars looks like, with volume underneath. This is a simulated chart, built from random trades, so it shows the form and not a real market. Notice that the first bar of each day often opens away from the previous close. That is the overnight gap again.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch02_candles.pdf}
+\caption{Eight trading days of simulated hourly candles, with volume below. Dotted lines separate days. Each day has seven bars: six full hours and a final half-hour. Volume is higher in the first and last bars, as in real markets. Simulated data, not a real stock.}
+\label{fig:candles}
+\end{figure}
+
+\begin{careful}[What a candle hides]
+A candle keeps four prices out of thousands. Two different hours can have the identical candle and a very different path: one calm, one wild. In particular, a candle does not say whether the high or the low came first. If your bot's rule depends on that order (for example, ``did the stop get hit before the target?''), hourly candles cannot answer it. Chapter~34 shows how backtests go wrong at exactly this point.
+\end{careful}
+
+\section{Trading hours and your bot's heartbeat}
+
+US stocks trade in the \term{regular session} from 9:30 to 16:00 Eastern Time, which is 6.5 hours. There are also earlier and later \term{extended-hours} sessions with far fewer traders and wider spreads. Most options trade 9:30 to 16:00 Eastern. Some index and exchange-traded-fund options trade until 16:15, and in 2026 Cboe received approval for some extra pre- and post-market options sessions. Hours vary by product, so check the exchange's current rules for the exact underlying you choose \cite{cboehours}.
+
+An hourly bot therefore has about 6.5 decision points per day. Counting from the open, the bars start at 9:30, 10:30, 11:30, 12:30, 13:30, 14:30 and 15:30, and the last bar is only a half-hour. Some data providers instead align to the clock (9:30--10:00, then 10:00--11:00, and so on). Both are legitimate, but they produce different candles, so your build must pick one and use it everywhere.
+
+\begin{idea}[Where the action is]
+Trading is busiest, and spreads are often widest and most unstable, in the first minutes after the open and near the close (Figure~\ref{fig:candles}). The first hourly bar contains the overnight reaction to news. A simple, defensive habit for a young bot is to avoid placing new orders during the first few minutes of the session and the last few before the close, and to have the bot log the spread it saw at every decision.
+\end{idea}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Model the spread.} Assume you buy at the ask and sell at the bid unless the order was a resting limit that you can prove filled.
+\item \textbf{Options orders are limit orders only.} Choose the price (for example, at the mid-price, then a step toward the ask), and cancel what has not filled by the next decision.
+\item \textbf{Never trust a stop to protect you through a gap.} Risk must be limited by what you buy in the first place, for example spreads with a capped loss (Chapter~17), not by a stop alone.
+\item \textbf{Know your bars.} Fix the exact bar boundaries, record the timestamps' time zone, and keep the bid, ask and size at each decision, not just the candle.
+\item \textbf{Refuse thin books.} If the spread is wide relative to the price or there is little depth, the bot does nothing.
+\item \textbf{Always know what is working.} At each hour the bot should reconcile what it believes is on the chalkboard with what the broker says is.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item An exchange is a venue with fixed rules. Stocks and options each trade on multiple venues, and the market is stitched together by the NBBO (stocks) and OPRA (options).
+\item The order book lists all waiting bids and asks. The gap between the best bid and best ask is the spread, the fee for trading right now.
+\item Market orders walk the book (certain fill, uncertain price). Limit orders fix the price (certain price, uncertain fill) and suffer adverse selection. Stops trigger but do not guarantee a price through a gap.
+\item A candle shows open, high, low and close with a body and wicks. It hides the path inside the bar.
+\item An hourly bot gets about 6.5 bars per day, and the bar boundaries must be fixed exactly.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item The asks are 100 shares at \$10.05, 200 at \$10.07, 300 at \$10.10. The bids are 150 at \$10.03, 100 at \$10.02. Find the spread and mid-price. What is the average price of a 250-share market buy, and its slippage versus the mid-price in dollars?
+\item Trades in order: \$20, \$22, \$19, \$25, \$21. Give the open, high, low and close, and the lengths of the body and each wick.
+\item A stock closes at \$21 and you hold a sell stop at \$20. Next morning it opens at \$17. What price do you get with a stop? With a stop-limit at \$19.50?
+\item An option is quoted \$1.40 bid and \$1.60 ask. What does it cost, in dollars and as a percentage of the mid-price, to buy and immediately sell one 100-share contract with the price unchanged?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Spread \(=10.05-10.03=\$0.02\); mid \(=(10.03+10.05)/2=\$10.04\). The buy takes 100 at \$10.05 and 150 at \$10.07: cost \(1005+1510.5=\$2515.50\), average \(\$10.062\). Slippage versus mid is \((10.062-10.04)\times250=\$5.50\).
+\item Open 20, high 25, low 19, close 21. Body \(=21-20=\$1\) (rose). Upper wick \(=25-21=\$4\). Lower wick \(=20-19=\$1\).
+\item A stop sells near \$17 (a loss of about \$4 per share, not \$1). A stop-limit at \$19.50 does not fill, because the price opened below it and never offered \$19.50.
+\item Buy at the ask (\$1.60), sell at the bid (\$1.40): lose \(0.20\times100=\$20\). The mid is \$1.50, so the cost is \(0.20/1.50\approx13.3\%\) of the option's value. The option would have to rise by about that much just to break even.
+\end{enumerate}
+\end{example}

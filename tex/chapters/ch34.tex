@@ -1,0 +1,148 @@
+\chapter{Backtesting: Design, Look-Ahead Bias and Event-Driven Simulators}
+
+\begin{idea}[The one idea of this chapter]
+A backtest replays a strategy on old data to ask what would have happened. It is the cheapest experiment you can run, and the easiest to get wrong, because the computer happily lets the strategy use information it could not have had. The goal of a good backtest is not a good-looking result. It is a result that would be reproduced if the same code ran live, minute by minute, with only the information available at each moment.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Replaying old logbooks to see how a plan would have fared & A backtest & \S\ref{sec:bt}\\
+Reading tomorrow's logbook page before sailing today & Look-ahead bias & \S\ref{sec:look}\\
+A simulated harbour that sends the captain one piece of news at a time & An event-driven simulator & \S\ref{sec:event2}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What a backtest is}
+\label{sec:bt}
+
+\begin{defn}[Definition: backtest]
+A \term{backtest} simulates the decisions a strategy would have made on historical data, applies assumed fills and costs, and records the resulting profit and loss, positions, and risk measures.
+\end{defn}
+
+A backtest is evidence about a strategy only to the extent that it matches live trading. It cannot prove the future. It can only fail to rule out a strategy, and, if built carelessly, it will fail to rule out nonsense.
+
+\section{Look-ahead bias}
+\label{sec:look}
+
+\begin{defn}[Definition: look-ahead bias]
+\term{Look-ahead bias} is the use, at a decision point in the simulation, of any information that was not yet available at that time in real life.
+\end{defn}
+
+\begin{example}[A strategy with no skill that earns 100\% a year]
+Rule: buy at the open on every day that ends up. Of course you cannot know that at the open. But a careless backtest on daily bars, which holds both the open and close of the same row, will compute \(\text{close}/\text{open}-1\) for ``up days'' and pocket it. If daily returns are normal with a standard deviation of 1\% and mean zero, the average gain per day is \(E[\max(r,0)]=0.01\times0.399=0.40\%\). Over 252 days that is about \(+100\%\) a year, from nothing. The same error hides in subtler forms.
+\end{example}
+
+Common forms:
+\begin{itemize}
+\item \textbf{Same-bar execution.} The signal uses the bar's close and the fill is at that close or at that bar's open. The fill must come \emph{after} the signal: at the next bar's open, or a realistic quote after a processing delay.
+\item \textbf{Whole-sample statistics.} Normalizing a feature with the mean and standard deviation of the entire history, or choosing parameters on all data, then testing on the same data (Chapters~30 and~35).
+\item \textbf{Revised data.} Using data in the form finally published, not as first released (earnings, economic figures).
+\item \textbf{Adjusted prices.} Using prices adjusted for later splits or dividends to compute signals that would have seen the raw price at the time (Chapter~33).
+\item \textbf{Future knowledge of the universe.} Selecting stocks because they turned out to be liquid or to survive.
+\item \textbf{Options-specific:} using the end-of-day implied volatility when the decision was made earlier in the day, pricing with a model instead of the quoted bid and ask, or ignoring that an expiry week did not yet exist.
+\end{itemize}
+
+A simple test: for each decision, list the timestamp of every input. If any input is stamped later than the decision, it is a leak. Another: run the backtest, then shift all signals one bar later. If performance collapses, the strategy depended on perfect timing and probably on leakage. (A real edge in a slow strategy should survive a one-bar delay.)
+
+\section{Vectorized versus event-driven}
+\label{sec:event2}
+
+\begin{itemize}
+\item A \term{vectorized} backtest applies the rule to whole columns of data at once (for example, with pandas). It is quick to write and fast to run, and good for first ideas. But it makes it easy to peek at the future by accident (shifting columns wrongly) and is awkward for orders, partial fills, margin and options expiries.
+\item An \term{event-driven} backtest steps through time and feeds the strategy one event at a time: a new market quote, then the strategy's decision, then an order, then a fill, then a position update. The strategy cannot see anything not yet delivered, by construction.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.0cm}p{5.2cm}p{5.2cm}}
+\toprule
+ & Vectorized & Event-driven\\
+\midrule
+Speed & Very fast & Slower\\
+Look-ahead risk & High (easy to misalign) & Low (time moves forward only)\\
+Options (expiry, assignment) & Awkward & Natural\\
+Same code as live & No & Yes, if designed so\\
+Best for & Screening ideas & Final validation\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The event loop}
+
+A minimal event-driven design, written as a loop:
+\begin{enumerate}
+\item The data feed delivers the next snapshot (stock price, option chain, time).
+\item The portfolio revalues positions at current bid/ask, handles expirations, assignments and dividends (Chapter~19).
+\item The strategy sees the snapshot and the portfolio, and returns \emph{orders}.
+\item The risk layer checks the orders against the limits (Chapter~24). It can reject or shrink them.
+\item The execution model decides the fills from the \emph{next} snapshot's quotes (or a simulated delay) and costs (Chapter~36).
+\item The portfolio updates. Everything is logged.
+\end{enumerate}
+Using the same strategy and risk code in backtest and live trading, with only the data feed and the broker swapped out, is the best protection against a backtest that does not match reality (Chapter~39).
+
+\section{Options need extra care}
+
+\begin{itemize}
+\item \textbf{Use quotes, not a model.} Pricing an option with Black--Scholes at a historical volatility gives prices no one offered. Use recorded bid and ask.
+\item \textbf{Simulate the lifecycle.} Expiry, assignment, early exercise near dividends, pin risk, and the cash and margin consequences.
+\item \textbf{Fill on the next quote,} and use the cost model of Chapter~36, not the mid-price.
+\item \textbf{Enforce position and risk limits} exactly as live.
+\item \textbf{Keep the crisis periods in.} A backtest of premium selling that skips 2008 or March 2020 does not describe the strategy (Chapters~20 and~38).
+\end{itemize}
+
+\section{Reading a backtest report}
+
+Ask for, and be suspicious of the absence of:
+\begin{itemize}
+\item the number of trades (too few means a result that is mostly luck);
+\item return \emph{after} costs, and the cost assumptions used;
+\item the maximum drawdown, and the longest time below a previous peak (Chapter~23);
+\item the distribution of trade results, not just the average (the shape matters, Chapter~7);
+\item the worst day and worst month;
+\item results by year or regime, not only the total;
+\item how many variants were tried to get here (Chapter~35).
+\end{itemize}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Build the simulator event-driven,} and run the same strategy and risk code live and in test.
+\item \textbf{Decisions at time \(t\), fills at \(t+\) delay,} using recorded bid/ask. Never fill at the same bar's close or at a model price.
+\item \textbf{Timestamp every input,} and run the leak check: shift signals one bar later and re-run.
+\item \textbf{Simulate the full life of options,} including expiry and assignment, and keep crisis periods in the sample.
+\item \textbf{Save a report with every run:} data version, code version, parameters, costs, trade count, drawdown, per-year results.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A backtest simulates decisions on old data. It is only as good as its match to live trading.
+\item Look-ahead bias uses information not available at the time. A trivial leak can create a 100\% yearly return with no skill.
+\item Event-driven simulators feed events in time order and can share code with the live bot. Vectorized ones are for screening.
+\item Options backtests must use quotes and simulate expiry and assignment.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A rule says ``buy if today's close is above today's open,'' filled at today's open. What is wrong?
+\item Your signals are computed at the 10:00 snapshot. Which quote should the simulated fill use?
+\item A backtest uses a model price from historical volatility for options. Name two things it misses.
+\item After shifting signals one bar later, the Sharpe ratio drops from 2.0 to 0.1. What does this suggest?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item The signal depends on the close, which is not known at the open. It is look-ahead bias.
+\item A quote after 10:00 (the next snapshot, or 10:00 plus a processing delay), at the side of the book you must cross.
+\item The bid-ask spread (real cost) and the market's actual implied volatility, including skew (Chapter~16).
+\item The result depended on perfect timing, probably from leakage, and is not reliable.
+\end{enumerate}
+\end{example}

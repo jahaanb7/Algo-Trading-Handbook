@@ -1,0 +1,134 @@
+\chapter{Machine Learning: Features, Labels, Leakage and What Actually Works}
+
+\begin{idea}[The one idea of this chapter]
+Machine learning fits a flexible formula to past examples so it can predict new ones. In markets the signal is tiny and the noise is huge, so a flexible model mostly learns the noise, and it looks brilliant on the data it has seen and fails on the next. Everything in this chapter is about not fooling yourself: how to set the problem up, how information leaks from the future into your test, and how to keep models simple enough that what they learn is real.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The clues a weather-watcher reads (barometer, wind, clouds) & Features & \S\ref{sec:setup}\\
+What you are trying to predict (tomorrow's wave height) & The label, the target & \S\ref{sec:setup}\\
+Peeking at tomorrow's tide table while "predicting" tomorrow & Leakage, look-ahead & \S\ref{sec:leak}\\
+Memorizing every past storm instead of learning what storms are & Overfitting & \S\ref{sec:overfit}\\
+A rule that keeps the forecaster's guesses modest & Regularization & \S\ref{sec:reg2}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Setting up the problem}
+\label{sec:setup}
+
+\begin{defn}[Definitions: feature, label, model]
+A \term{feature} is an input known at decision time (for example the last 5-day return, the implied volatility, the ratio of implied to realized volatility). The \term{label} (or target) is what you want to predict (for example the return over the next 5 days, or whether a spread expires profitable). A \term{model} is a function from features to a prediction, with parameters fitted to past examples.
+\end{defn}
+
+Three choices decide whether the exercise means anything.
+\begin{itemize}
+\item \textbf{What to predict.} Predicting the exact price is hopeless. Predicting the \emph{sign} of a return, or whether a particular trade wins, is easier, and fits a decision.
+\item \textbf{The timing.} Every feature must be known \emph{before} the decision, using the time at which the data was actually available (Chapter~33).
+\item \textbf{The horizon.} A label that covers the next 5 days overlaps with the next row's label, which causes leakage (below).
+\end{itemize}
+
+\section{Leakage}
+\label{sec:leak}
+
+\begin{defn}[Definition: leakage]
+\term{Leakage} is any way in which information from the test period (the future) gets into the training of the model or the building of its features, so that the test result is better than the model could ever do live.
+\end{defn}
+
+The usual sources:
+\begin{itemize}
+\item \textbf{Random shuffling.} Splitting rows at random puts neighbouring days in both training and test sets. Because markets are time-ordered and autocorrelated in volatility (Chapter~9), the model effectively sees the answer. Always split by time: train on the past, test on the later period.
+\item \textbf{Overlapping labels.} If a label covers 5 days and rows are daily, row \(t\) and row \(t+1\) share four days of outcome. A row in training can leak into a neighbouring row in the test set. L\'opez de Prado describes the fixes, \term{purging} (dropping training rows whose labels overlap the test period) and an \term{embargo} (leaving a gap after the test period) \cite{deprado2018}.
+\item \textbf{Using future information in features.} Normalizing with the mean and standard deviation of the \emph{whole} dataset, or using today's closing price for a decision made earlier in the day.
+\item \textbf{Survivorship and revisions.} Data that includes only companies that survived, or fundamentals as later revised (Chapter~33).
+\item \textbf{Repeated peeking.} Trying 200 model variants and keeping the one that scores best on the test set turns the test set into training data (Chapter~35).
+\end{itemize}
+
+\section{Overfitting}
+\label{sec:overfit}
+
+\term{Overfitting} means fitting the noise: the model matches the training data very closely but does worse on new data. Figure~\ref{fig:overfit} shows it in a clean experiment. Forty noisy points are generated from a simple cubic curve. Polynomials of degree 1 to 15 are fitted to these points, and each is then scored on 400 fresh points from the same source.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figs/ch30_overfit.pdf}
+\caption{\emph{Simulation, not market data.} Error of polynomial fits of rising complexity. The error on the data the model learned from keeps falling. The error on fresh data is lowest at degree 3, the true shape, then climbs steeply (log scale).}
+\label{fig:overfit}
+\end{figure}
+
+The error on the training data keeps falling as complexity grows (0.030 at degree 15), while the error on fresh data bottoms out at degree 3, at 0.062, essentially the noise level, and is about 1{,}440 at degree 15. A model that looks excellent on the data it has seen can be useless, or dangerous, on new data. In markets, where the signal-to-noise ratio is far lower than in this experiment, the same effect arrives with far less flexibility.
+
+\section{Regularization}
+\label{sec:reg2}
+
+\begin{defn}[Definition: regularization]
+\term{Regularization} adds a penalty for complexity to the quantity the model minimizes, shrinking the fitted coefficients toward zero. In \term{ridge regression} the penalty is \(\lambda\sum\beta_j^2\). In \term{lasso} it is \(\lambda\sum|\beta_j|\), which also sets some coefficients exactly to zero (feature selection).
+\end{defn}
+
+Ridge minimizes \(\sum(y_i-\hat y_i)^2+\lambda\sum_j\beta_j^2\) (the least-squares fit of Chapter~11 plus the penalty), where \(\lambda\ge0\) sets the strength. \(\lambda=0\) is ordinary regression. A larger \(\lambda\) gives a smoother, simpler model. You choose \(\lambda\) by validating on later data, not on the training set \cite{hastie2009}.
+
+\section{What works, as far as the research shows}
+
+Gu, Kelly and Xiu compared machine-learning methods for predicting US stock returns and found that they improved out-of-sample predictions compared with simpler methods, with the best performance from trees and neural networks, which capture nonlinear interactions between features \cite{gukellyxiu2020}. For options, Bali, Beckmeyer, M\"orke and Weigert studied over 12 million option observations (1996--2020) and report that nonlinear machine-learning models improve the forecasting of option returns, with profits from long-short option portfolios that remain sizable after transaction costs, according to the paper's abstract \cite{bali2023}. Both papers are by researchers with large databases, careful out-of-sample designs and many cross-sectional observations.
+
+What this does \emph{not} show: that a small account's hourly bot, using one underlying and a few years of data, can reproduce these results. The studies rely on thousands of stocks or options, monthly rebalancing, and a large panel of data. A single-underlying model has a few hundred independent observations a year at best.
+
+\begin{careful}[Reasons to be suspicious of good results]
+In financial prediction, honest accuracy is typically only slightly above chance. A model that gets 70\% of directions right on a backtest has very likely leaked or overfit. Rather than celebrating, search for the leak.
+\end{careful}
+
+\section{A sensible workflow}
+
+\begin{enumerate}
+\item Start with a baseline: a simple rule or a regularized linear model. A complex model must beat it out of sample, after costs.
+\item Use few, economically motivated features.
+\item Split by time. Use walk-forward validation (Chapter~37): fit on a window, test on the next, slide forward.
+\item Purge and embargo overlapping labels.
+\item Record the number of models and settings you tried, since this is the multiple-testing count (Chapter~35).
+\item Keep a final holdout period untouched until the very end, and use it once.
+\end{enumerate}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Make ML optional.} The first bot can run on transparent rules (Chapters~25 to~28). Add a model only if it beats them out of sample.
+\item \textbf{Time-split everything,} purge overlapping labels, and fit scalers on training data only.
+\item \textbf{Limit the search.} Keep a log of every variant tried.
+\item \textbf{Prefer regularized, low-capacity models.} Check that feature importance makes economic sense.
+\item \textbf{Treat a great backtest as a bug report.} Investigate leakage before believing it.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Features are inputs known at decision time. The label is the outcome to predict.
+\item Leakage, through random splits, overlapping labels, future data in features or repeated peeking, makes tests look better than live results.
+\item Overfitting: training error falls with complexity while error on new data rises after a point.
+\item Regularization (ridge, lasso) shrinks models toward simplicity. Choose its strength on later data.
+\item Published ML gains are from large panels and careful tests, and don't transfer automatically to a small bot.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Rows are daily and each label is the 5-day forward return. A test row is on day 100. Roughly which training rows should be purged?
+\item Why is shuffling rows at random before the train/test split wrong for market data?
+\item A model scores 62\% direction accuracy in training and 51\% on a later test period. What does this suggest?
+\item In ridge regression, what happens as \(\lambda\to\infty\)?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Training rows whose 5-day label window overlaps day 100's: days 96 to 99 (and an embargo after day 100 for rows that follow).
+\item Neighbouring days are correlated, so shuffled training rows contain almost the same information as the test rows, which makes the test too easy.
+\item Overfitting: the 51\% is near chance, so the 62\% was mostly noise.
+\item The coefficients shrink to zero, so the model predicts a constant (the mean).
+\end{enumerate}
+\end{example}

@@ -1,0 +1,111 @@
+\chapter{Costs: Spreads, Slippage, Fees and Fills on Options}
+
+\begin{idea}[The one idea of this chapter]
+Costs are the quiet reason that good-looking strategies fail. Options are expensive to trade: the gap between the price you can buy at and the price you can sell at is wide compared with the profit most strategies expect to make per trade. A backtest that ignores or underestimates costs is not slightly wrong, it can be wrong in sign. This chapter lists every cost, works one example through, and gives a fill model that errs on the pessimistic side.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The dealer's gap between his buying and selling price & The bid-ask spread & \S\ref{sec:spread}\\
+The harbour toll and the clerk's stamp fee on each trip & Commissions and exchange or clearing fees & \S\ref{sec:fees}\\
+Getting a worse price than the board showed & Slippage & \S\ref{sec:fills}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The spread}
+\label{sec:spread}
+
+Chapter~2 introduced the bid-ask spread. For options it is large. Bryzgalova, Pavlova and Sikorskaya found an average bid-ask spread of about 12\% of the option price on the short-dated options traded by retail investors, and that retail option traders lose on average, with costs a main reason \cite{bryzgalova2023}. Muravyev and Pearson found that traders who time their trades well pay effective spreads well below the conventional measures, but their sample is of sophisticated traders, so an hourly bot should not assume it can do the same \cite{muravyevpearson2020}.
+
+The cost of crossing the spread is the \term{half-spread}: you buy at the ask, which is half a spread above the mid-price, and sell at the bid, half a spread below. A round trip (in and out) costs one full spread per leg.
+
+\section{Commissions and fees}
+\label{sec:fees}
+
+Costs besides the spread: your broker's per-contract commission (often a fraction of a dollar per contract, sometimes with a minimum per order) and fees that brokers pass through, such as the clearing fee from the OCC and a regulatory fee on options trades. The OCC raised its clearing fee to \$0.025 per contract in January 2025, according to its filings \cite{occfees}. The regulatory fee changes often and its methodology was revised during 2026, so read the current schedule and your broker's statement. In this chapter's examples I use an \emph{assumed} \$0.65 per contract. It is a placeholder, not a quote.
+
+Expiry and assignment have costs too: a stock leg arising from assignment is charged stock commissions, and in Canada currency conversion may apply (Chapter~5).
+
+\section{Slippage and fill models}
+\label{sec:fills}
+
+\begin{defn}[Definition: slippage]
+\term{Slippage} is the difference between the price you expected when the decision was made and the price you actually got. For a bot it comes from the half-spread, from the market moving between decision and fill, and from partial fills.
+\end{defn}
+
+Three fill models, from optimistic to pessimistic:
+\begin{enumerate}
+\item \textbf{Mid-price fill.} Assumes you trade at the midpoint. Rarely achievable for a small, slow trader. Use only as a ceiling.
+\item \textbf{Fraction-of-spread fill.} You pay a fraction (say half) of the half-spread. Defensible only after you have measured your own live fills.
+\item \textbf{Cross-the-spread fill.} You buy at the ask and sell at the bid, and the fill uses the \emph{next} snapshot (Chapter~34). This is the default for backtests.
+\end{enumerate}
+
+Working a limit order (starting at the mid and stepping toward the market) can recover some of the spread, but it risks not filling, or filling only when the price is moving against you (Chapter~29). Measure it in paper trading before crediting it in a test.
+
+Multi-leg orders have a further cost. Sending the legs as separate orders risks a partial fill that leaves you with undefined risk (Chapter~18). Use a combo order and accept a worse net price.
+
+\section{What costs do to a credit spread}
+
+Take the bull put spread of Chapter~17: sell the 95 put, buy the 90 put, credit \$1.02 at mid-prices, width \$5, maximum loss \(5-1.02=\$3.98\). Break-even win rate is \(1-1.02/5=79.6\%\). Now add costs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch36_costs.pdf}
+\caption{Left: what is left of the \$1.02 mid-price credit when each leg's market is \$0.10 wide (a \$0.05 half-spread on each of two legs) and commissions are an assumed \$0.65 per contract per leg. Right: the win rate needed to break even as the quoted spread per leg widens. All numbers are illustrative.}
+\label{fig:costs}
+\end{figure}
+
+\begin{example}[Entry costs]
+Quoted spread \$0.10 per leg, so a half-spread of \$0.05 on each of two legs: \(\$0.10\). Commissions \(2\times\$0.65=\$1.30\) per contract, or \$0.013 per share. Net credit \(1.02-0.10-0.013=\$0.907\). Maximum loss \(5-0.907=\$4.093\). Break-even win rate \(=4.093/5=81.9\%\), up from 79.6\%. At a quoted \$0.30 spread per leg the break-even is 85.9\%. If the strategy's true win rate is 80\%, it is profitable at mid-prices and a loser after costs. Closing the position early costs the half-spreads again.
+\end{example}
+
+The Black--Scholes chance of winning in Figure~\ref{fig:costs} (71\%) is far below the break-even at any spread. The edge, if there is one, is the variance premium (Chapter~16): real-world win rates above the risk-neutral 71\%. That premium has to be larger than the costs.
+
+\section{Liquidity filters}
+
+Trade only contracts where the cost is small relative to the expected profit. Typical filters (starting points to be tuned in paper trading): spread no more than a set percentage of the mid-price, open interest and daily volume above minimums, and no zero bids. Avoid very short expiries and strikes far from the money, where spreads are widest in percentage terms.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Default to crossing the spread} in backtests, fill at the next snapshot, and charge commissions and fees on every leg and every exit.
+\item \textbf{Compute the break-even win rate after costs} for each structure, and trade only if the strategy's conservative win-rate estimate beats it by a margin.
+\item \textbf{Enforce liquidity filters} on spread width, volume and open interest.
+\item \textbf{Use combo orders} for spreads and a limit-price ladder, and log every fill against the quote at order time.
+\item \textbf{Calibrate from live fills.} After a few months of paper and then small live trading, replace the assumed slippage with the measured one.
+\item \textbf{Keep the fee schedule as data,} dated, so tests use the fees in force at the time.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Options spreads are wide, around 12\% of the price on short-dated retail options in one large study. Commissions and fees add more.
+\item Slippage includes the half-spread, market movement and partial fills.
+\item A pessimistic default (cross the spread, next quote) is safest for backtests.
+\item Costs raise the break-even win rate of credit spreads, here from 79.6\% to 81.9\% at \$0.10 per leg.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item An option has bid \$1.80 and ask \$2.00. What are the mid-price and the half-spread? What does a round trip cost per share if you buy at the ask and sell at the bid, with the market unchanged?
+\item A debit spread costs \$2.00 at mid-prices with a \$0.06 half-spread on each of two legs. What do you actually pay at the ask on entry?
+\item A credit spread of width \$2 has a net credit of \$0.50 after costs. What win rate breaks even?
+\item Why is a mid-price fill assumption dangerous?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Mid \$1.90, half-spread \$0.10, round trip \$0.20 per share (\$20 per contract).
+\item \(2.00+0.06+0.06=\$2.12\).
+\item Maximum loss \(2-0.50=1.50\). Break-even \(1.50/2=75\%\).
+\item It assumes you always trade at the best possible price, which flatters every strategy that trades often and punishes none.
+\end{enumerate}
+\end{example}

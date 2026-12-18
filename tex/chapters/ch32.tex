@@ -1,0 +1,95 @@
+\chapter{News and Sentiment as an Input}
+
+\begin{idea}[The one idea of this chapter]
+News moves prices, so a bot is tempted to read it. The research supports using text as a modest input, not as a source of easy profit. The hard parts are practical: knowing exactly when a piece of news became public, separating sentiment from facts that are already in the price, and handling scheduled events such as earnings, where the sensible response is often to stand aside. This chapter treats news as one input among others.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The mood of the dockside gossip & Sentiment & \S\ref{sec:evid}\\
+Counting gloomy words in the harbour master's report & A word-list (dictionary) method & \S\ref{sec:methods}\\
+The stamp showing when a notice was pinned up & A timestamp & \S\ref{sec:time}\\
+A scheduled storm everyone knows is coming & Event risk (earnings, rate decisions) & \S\ref{sec:event}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What the evidence says}
+\label{sec:evid}
+
+Tetlock measured the tone of a widely read Wall Street Journal column and found that high media pessimism predicted downward pressure on market prices, followed by a reversion toward fundamentals. Unusually high or low pessimism also predicted high trading volume \cite{tetlock2007}. So the effect is real but small and short-lived: pessimistic news pushes prices down too far, and part of the move reverses. This is the kind of effect that is gone by the time an hourly bot reacts, unless it is faster than the market or trades the reversal.
+
+\section{Turning text into numbers}
+\label{sec:methods}
+
+\subsection{Word lists}
+
+The simplest method counts positive and negative words in a document and scores the balance. Loughran and McDonald showed that a general-purpose list (the Harvard dictionary) misclassifies financial text: almost three-fourths (73.8\%) of the words it counts as negative in company filings are not negative in a financial context (examples: \emph{tax}, \emph{cost}, \emph{liability}, \emph{board}). They built a finance-specific list of 2{,}337 negative words \cite{loughranmcdonald2011}. The lesson: use a tool built for the domain, and check it on your own text.
+
+\subsection{Language models}
+
+Large language models (LLMs) read context, not just words, so they can tell that ``the company avoided a loss'' is good news. Lopez-Lira and Tang tested ChatGPT on news headlines and reported that its scores were positively related to subsequent daily returns, with more predictability among smaller stocks and after negative news \cite{lopezlira2023}. That paper is a preprint and its abstract changed between versions (one version reports that strategy returns decline as LLM use rises), so I treat it as suggestive, not as settled. The practical concerns are listed below.
+\begin{itemize}
+\item \textbf{Training-data leakage.} A model trained on data that includes the test period may \emph{remember} what happened, so backtests of LLMs on old news can be inflated.
+\item \textbf{Instability.} Model versions change, answers vary run to run, and costs and rate limits apply.
+\item \textbf{Speed.} Any processing delay eats into a short-lived effect.
+\end{itemize}
+
+\section{Timestamps}
+\label{sec:time}
+
+For text data, the timestamp is everything. Three times can differ: when the event occurred, when it was published, and when \emph{your system} received it. A backtest that assigns a headline to the minute of the event, not the minute the bot could have seen it, has leaked the future (Chapter~30). Record the receipt time of every item live. For historical data, find out how the vendor stamps items, and add a delay for processing. Be careful with items later edited or revised.
+
+\section{Event risk}
+\label{sec:event}
+
+Some news is scheduled: company earnings, central-bank rate decisions, inflation reports. Options prices reflect it. Dubinsky, Johannes, Kaeck and Seeger developed option pricing models that include the jump risk of earnings announcements \cite{dubinsky2019}. In practice, implied volatility of options expiring just after an earnings date is elevated, and typically falls sharply once the announcement has passed. This drop is often called the \term{volatility crush}.
+
+\begin{example}[Straddle through earnings]
+A stock is at \$100. The options that expire after earnings price a straddle at \$9, an implied move of 9\%. If the stock jumps 6\% after the report, the straddle is worth its intrinsic value of \$6 plus a small amount of remaining time value, so the buyer recovers perhaps \$6.50 of the \$9 paid and loses money even though the stock moved a lot. The seller wins in this case, but if the stock had moved 15\% the seller would lose \$6 per share. The price already assumed a big move.
+\end{example}
+
+For a defined-risk bot the simple rule is to avoid holding positions through scheduled events unless the strategy is built for them. A gap on earnings is the textbook case in which stops do not work (Chapter~2).
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Treat sentiment as a weak input} to combine with others, tested out of sample, not as a standalone strategy.
+\item \textbf{Log the receipt time} of every news item, and use only items received before the decision.
+\item \textbf{Prefer finance-specific methods.} Verify word lists or models on your own labelled sample.
+\item \textbf{Keep an event calendar.} Earnings, central-bank and inflation dates, and close or skip positions that would cross them.
+\item \textbf{Beware of untrusted text.} News and social-media text can be manipulated, and an LLM that reads it can be fed instructions. Never let text trigger an order without the hard limits of Chapter~24.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Media pessimism has been found to push prices down briefly, followed by a partial reversal.
+\item Finance-specific word lists beat general ones. LLM-based scores are promising but unsettled.
+\item Timestamps decide whether a news backtest is honest.
+\item Scheduled events inflate implied volatility and crush it afterwards. Avoid holding through them by default.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A headline is published at 9:31 and your bot receives it at 9:33. Which time may a backtest use?
+\item A general word list calls the word ``liability'' negative. Why is this a problem in company filings?
+\item The earnings straddle costs \$12 on a \$150 stock. What is the implied move in percent?
+\item Why is selling a straddle just before earnings still risky even though IV is high?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item 9:33, the time your system could act. Using 9:31 leaks information.
+\item In filings ``liability'' is routine accounting language and not bad news, so the score is distorted.
+\item \(12/150=8\%\).
+\item The stock can move by more than priced, and the loss on a gap is far larger than the premium collected.
+\end{enumerate}
+\end{example}

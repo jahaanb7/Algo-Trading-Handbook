@@ -1,0 +1,160 @@
+\chapter{Position Sizing and the Kelly Criterion}
+
+\begin{idea}[The one idea of this chapter]
+How much you bet matters at least as much as what you bet on. The same strategy, with the same wins and losses, can grow an account or destroy it depending only on the size of each position. There is a single size that grows an account fastest in the long run, the Kelly fraction, but it needs an accurate estimate of your edge, which you will never have. So the practical rule is to bet a good deal less than Kelly, and to size every options position by its \emph{worst-case loss}.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+How many crates' worth of savings you stake on one trip & Position size & \S\ref{sec:fixedfrac}\\
+The captain's rule for what fraction of savings to risk & The Kelly criterion & \S\ref{sec:kelly}\\
+Staking less than the rule says, to survive a bad estimate & Fractional Kelly & \S\ref{sec:fraction}\\
+Loading fewer crates when the water is choppy & Volatility targeting & \S\ref{sec:voltarget}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Why size matters}
+
+Suppose a game pays even money and you win 55\% of the time. You have a real edge. Yet if you bet your entire account every time, one loss ends the game, and a loss comes soon enough. If you bet almost nothing, you are safe but the account hardly grows. Somewhere between lies a sensible size, and finding it is the subject of this chapter.
+
+The core fact is that returns compound (Chapter~6). A 50\% loss needs a 100\% gain to recover. Losses hurt more than equal gains help, so volatility drags down the growth rate, and betting too much makes the drag larger than the edge.
+
+\section{Fixed-fraction sizing}
+\label{sec:fixedfrac}
+
+\begin{defn}[Definition: fixed-fractional sizing]
+In \term{fixed-fractional sizing} you choose the \term{risk per trade} \(f\), a fixed fraction of the current account, and set each position so that its worst-case loss equals that fraction. Position size \(=\) (\(f\times\) account) \(\div\) (maximum loss per contract).
+\end{defn}
+
+This is the sizing rule that fits defined-risk options (Chapter~17), because each spread has a known maximum loss.
+
+\begin{example}[Sizing a spread]
+Account \$20{,}000. You risk \(f=1\%\), so \$200 per trade. The 95/90 bull put spread of Chapter~17 has a maximum loss of \$398 per contract. Contracts \(=\lfloor 200/398\rfloor=0\), where \(\lfloor\ \rfloor\) means rounding down. You cannot trade it at 1\% risk. To risk 1\% on this spread you would need an account of \(398/0.01=\$39{,}800\), and \$19{,}900 even at 2\%. A spread only \$1 wide, with a maximum loss near \$80, would fit: \(\lfloor200/80\rfloor=2\) contracts.
+\end{example}
+
+This matters for a small account. Contracts are indivisible, so a small account either takes too much risk on one position or has to use narrower spreads or cheaper underlyings. The bot should refuse to round up.
+
+\section{The Kelly criterion}
+\label{sec:kelly}
+
+In 1956 John Kelly, working on information theory at Bell Labs, showed which fraction of capital to bet repeatedly to maximize the long-run growth rate \cite{kelly1956}. Edward Thorp later applied it to blackjack and to markets \cite{thorp2006}.
+
+Take a bet that wins \(b\) dollars per dollar staked with probability \(p\), and loses the stake with probability \(q=1-p\). If you stake fraction \(f\) of your account each time, the average growth per bet of the logarithm of the account (Chapter~6) is
+\[
+g(f)=p\ln(1+bf)+q\ln(1-f).
+\]
+Setting the slope to zero gives
+\[
+\boxed{f^{*}=\frac{bp-q}{b}}
+\]
+the \term{Kelly fraction}: the edge (expected profit per dollar, \(bp-q\)) divided by the odds \(b\).
+
+\begin{example}[An even-money bet with a 55\% win rate]
+\(b=1\), \(p=0.55\), \(q=0.45\). \(f^*=(0.55-0.45)/1=0.10\): bet 10\% of the account each time. The growth per bet is \(g(0.10)=0.55\ln1.10+0.45\ln0.90=0.0524-0.0474\), which is \(+0.50\%\) per bet. Over 300 bets that compounds to a typical (median) multiple of \(e^{300\times0.00501}\approx4.5\).
+\end{example}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch21_kelly.pdf}
+\caption{\emph{Simulation, not market data.} Left: average growth per bet against the fraction staked, for 55\% even-money bets. Growth peaks at 10\% (full Kelly) and falls to zero at 20\%. Right: five simulated paths each at half, full and double Kelly over 300 bets, on a log scale.}
+\label{fig:kelly}
+\end{figure}
+
+Figure~\ref{fig:kelly} holds the lessons.
+\begin{itemize}
+\item \textbf{Too little growth, little risk.} Staking 5\% (half Kelly) earns 0.375\% per bet, about 75\% of the maximum growth.
+\item \textbf{Too much is as bad as nothing.} At double Kelly (20\%) the growth is slightly negative (\(-0.014\%\) per bet). Betting about twice Kelly or more loses money in the long run \emph{even with a real edge}.
+\item \textbf{The right-hand paths.} Full Kelly gives wild swings, and double Kelly's paths mostly sink.
+\end{itemize}
+
+\subsection{When the bet is a spread}
+
+For the credit spread of Chapter~17: win \$102 or lose \$398. Here \(b=102/398=0.256\). Full Kelly (stake \(f\) means risking \(f\) of the account \emph{at the maximum loss}):
+\[
+f^{*}=\frac{0.256\,p-(1-p)}{0.256}.
+\]
+The break-even win rate is \(398/500=79.6\%\), the point at which the expected profit is zero. Below it, \(f^*\) is negative: the formula says not to trade.
+
+\begin{center}
+\small
+\begin{tabular}{rr}
+\toprule
+Win rate \(p\) & Kelly fraction \(f^*\) \\
+\midrule
+71\% (fair-value, Chapter~17) & \(-42\%\) (do not trade) \\
+78\% & \(-8\%\) (do not trade) \\
+80\% & \(+2.0\%\) \\
+82\% & \(+11.8\%\) \\
+85\% & \(+26.5\%\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Between a win rate of 78\% and 82\% the answer swings from ``do not trade'' to risking nearly 12\% of the account on a single spread. Real win rates are estimated from a limited history (Chapter~8), with errors of several percentage points. That sensitivity is the reason for the next section.
+
+\section{Fractional Kelly}
+\label{sec:fraction}
+
+Kelly's formula assumes you \emph{know} \(p\) and \(b\). In practice you have estimates from a backtest with noise, bias from overfitting (Chapter~35) and from costs you did not model (Chapter~36). If you overestimate your edge, full Kelly overbets, and Figure~\ref{fig:kelly} shows that betting twice Kelly or more gives no growth at all. Thorp, who applied Kelly in practice, discusses betting a fraction of Kelly (such as half) as a standard response to uncertainty in the estimates and as a way to reduce swings, at a modest cost in growth \cite{thorp2006}.
+
+Half Kelly gives about three quarters of the growth for a much smaller drawdown risk (Chapter~24). With a noisy edge, a quarter Kelly or less is more usual for a first bot.
+
+\begin{careful}[Kelly is an upper bound, not a target]
+Full Kelly assumes the edge is known exactly, bets are independent, and the distribution is what you believe. None of these holds for options, where losses are rare and large and your sample of crises is tiny. Use Kelly to find the \emph{order of magnitude} of a sensible size and to confirm that a strategy with no edge should not be traded at all, then set the actual size well below it.
+\end{careful}
+
+\section{Volatility targeting}
+\label{sec:voltarget}
+
+An alternative to staking by edge is staking by risk. In \term{volatility targeting} you choose the amount of risk you want, as an annualized volatility for the portfolio, and scale the position so that it delivers that much.
+
+\begin{example}[Volatility targeting]
+You want a portfolio volatility of 10\% a year from a stock whose volatility is 25\%. Position \(=10/25=40\%\) of the account in the stock. If the stock's volatility rises to 40\%, the position shrinks to \(10/40=25\%\). The rule automatically holds less when the water is choppy. Since volatility clusters (Chapter~9), a recent measurement is a fair guide to the near future, which is why this works better than it might seem.
+\end{example}
+
+For options, the analogue is to size by the portfolio's Greeks (Chapter~15): for example by the dollar loss from a fixed move in the stock and a fixed jump in implied volatility.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Size each position by its maximum loss.} Number of contracts \(=\) risk budget \(\div\) maximum loss per contract, rounded \emph{down}. If this is zero, skip the trade.
+\item \textbf{Cap the risk per trade at a small fraction of the account.} A common starting range is 0.5\% to 2\%, to be tested in paper trading (Chapter~37). These values are design choices, not derived results.
+\item \textbf{Compute the Kelly fraction as a diagnostic.} If it is zero or negative on your own conservative edge estimate, do not trade the strategy.
+\item \textbf{Bet at most a fraction of Kelly,} and use the lower end of the plausible win-rate estimate in the formula.
+\item \textbf{Scale down when volatility rises,} and log the sizing inputs with every order.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Size controls survival. Compounding makes large losses hard to recover, and oversizing destroys growth even with an edge.
+\item For defined-risk options, contracts \(=\lfloor\text{risk budget}/\text{maximum loss}\rfloor\).
+\item Kelly: \(f^*=(bp-q)/b\) maximizes long-run growth. Betting about twice Kelly or more gives no growth or negative growth.
+\item The result is very sensitive to the win rate, so use a fraction of Kelly.
+\item Volatility targeting sizes by risk rather than by edge.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A bet pays \$2 per \$1 staked and wins 40\% of the time. What is the Kelly fraction?
+\item An account has \$10{,}000, risk per trade is 2\%, and a spread has a maximum loss of \$150 per contract. How many contracts?
+\item A strategy wins 60\% of even-money bets. What fraction of Kelly is a bet of 10\% of the account?
+\item You target 12\% annual volatility from an asset with 30\% volatility. What fraction of the account do you hold?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(b=2\), \(p=0.4\), \(q=0.6\): \(f^*=(2\times0.4-0.6)/2=0.2/2=10\%\).
+\item Risk budget \(=\$200\). \(\lfloor200/150\rfloor=1\) contract.
+\item \(f^*=0.6-0.4=20\%\). A 10\% bet is half Kelly.
+\item \(12/30=40\%\).
+\end{enumerate}
+\end{example}

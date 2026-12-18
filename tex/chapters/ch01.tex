@@ -1,0 +1,327 @@
+\chapter{What a Market Is}
+
+\begin{idea}[The one idea of this chapter]
+A price is not a fact about a thing, like its weight. A price is the result of an agreement between a buyer and a seller. Everything a trading bot does is an attempt to guess how those agreements will change. So before any formula, we need to understand where an agreement comes from, what it contains, and who is on the other side of it.
+\end{idea}
+
+\section{Why markets exist}
+
+Suppose you have a spare bicycle and want a guitar. Your neighbour has a spare guitar and wants a bicycle. You swap, and both of you are happier. Economists call this a \term{trade}: a voluntary exchange that both sides expect to benefit from. Nobody is forced, so nobody should expect to lose by their own judgment at the time.
+
+Real life is harder. Your neighbour may want a bicycle, but you want a guitar and they have a drum. This mismatch is called the \term{double coincidence of wants}: a direct swap works only when each person happens to have what the other wants. Two inventions fix this:
+
+\begin{itemize}
+\item \term{Money}, a thing everyone accepts in payment. You sell the bicycle to anyone for money, then buy a guitar from anyone with that money.
+\item A \term{market}, a place (physical or electronic) where many buyers and sellers meet, so you can find a partner quickly and compare offers.
+\end{itemize}
+
+\begin{defn}[Definitions: market, buyer, seller, price]
+A \term{market} is any arrangement where buyers and sellers can find each other and agree to trade. A \term{buyer} gives money and receives the thing. A \term{seller} gives the thing and receives money. The \term{price} is the amount of money handed over per unit of the thing in one agreed trade.
+\end{defn}
+
+In this book the ``thing'' is usually a \term{financial asset}: something you own that is expected to be worth something later. Examples are a share of a company, a bond, or an option contract. Chapter~4 covers the main kinds. For now treat an asset as just a thing with a price.
+
+\section{Where a price comes from}
+
+\subsection{Willingness to pay and willingness to sell}
+
+Each person carries a private number in their head.
+
+\begin{itemize}
+\item A buyer has a \term{maximum price}: the most they would pay. Above it they walk away.
+\item A seller has a \term{minimum price}: the least they would accept. Below it they keep the thing.
+\end{itemize}
+
+These numbers come from how much each person values the thing, what else they could do with their money, and what they believe it will be worth later. A trade is possible only when some buyer's maximum is at least some seller's minimum. Their agreement price falls somewhere between the two numbers.
+
+\begin{example}[Six buyers and six sellers of one share]
+Imagine a company's share. Six people want to buy one share each, and six people want to sell one share each. Their private numbers are:
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+Buyer & 1 & 2 & 3 & 4 & 5 & 6\\
+Most they will pay (\$) & 90 & 80 & 70 & 60 & 50 & 40\\
+\midrule
+Seller & 1 & 2 & 3 & 4 & 5 & 6\\
+Least they will accept (\$) & 30 & 40 & 50 & 60 & 70 & 80\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Pick a trial price and count who is willing to trade at it. A buyer is willing if their maximum is at least the price. A seller is willing if their minimum is at most the price.
+
+\begin{center}
+\begin{tabular}{rccp{6.2cm}}
+\toprule
+Trial price & Willing buyers & Willing sellers & What happens\\
+\midrule
+\$50 & 5 & 3 & More buyers than sellers, so competition pushes the price up\\
+\$55 & 4 & 3 & Still more buyers, so the price rises\\
+\$60 & 4 & 4 & Balanced, so four trades happen\\
+\$65 & 3 & 4 & More sellers than buyers, so the price falls\\
+\$70 & 3 & 5 & Sellers are competing, so the price falls\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At \$60 the number of willing buyers equals the number of willing sellers. This price is called the \term{equilibrium price} (equilibrium means a state where nothing pushes the price to change). Four shares change hands. Figure~\ref{fig:stairs} shows it.
+\end{example}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch01_stairs.pdf}
+\caption{The six buyers and six sellers of the example. Green dots are the most each buyer will pay, sorted high to low. Orange dots are the least each seller will accept, sorted low to high. Where the two lines cross, at \$60, trades stop being attractive to both sides. The shaded bars are each trader's gain from trading at \$60.}
+\label{fig:stairs}
+\end{figure}
+
+\subsection{Who gains, and how much}
+
+Nobody was forced to trade, so everyone who traded gained. Take the buyer whose maximum was \$90. They paid \$60, which is \$30 less than they were willing to pay. Economists call that difference the \term{buyer's surplus}. For a seller, the difference between the price received and their minimum is the \term{seller's surplus}.
+
+\begin{center}
+\begin{tabular}{lcccc|c}
+\toprule
+ & 1st trade & 2nd trade & 3rd trade & 4th trade & Total\\
+\midrule
+Buyer's surplus (\$) & $90-60=30$ & $80-60=20$ & $70-60=10$ & $60-60=0$ & 60\\
+Seller's surplus (\$) & $60-30=30$ & $60-40=20$ & $60-50=10$ & $60-60=0$ & 60\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The market created \$120 of total value that did not exist before, without producing anything new. It just moved shares to the people who value them more. This is the honest core of what a market does, and it will matter in Section~\ref{sec:whowins}, because trading \emph{between traders} may not create value the same way.
+
+\subsection{The same idea with equations}
+
+When there are thousands of traders, we draw smooth curves instead of steps. We write \(P\) for price and \(Q\) for the quantity traded. Two simple straight-line rules describe the crowd:
+\[
+Q_{\text{demand}} = a - bP,\qquad Q_{\text{supply}} = c + dP .
+\]
+The first says: the higher the price, the fewer units buyers want. The second says: the higher the price, the more units sellers offer. The letters \(a,b,c,d\) are fixed positive numbers describing the crowd. In equilibrium the two quantities are equal, so
+\[
+a - bP = c + dP \quad\Longrightarrow\quad P^{*}=\frac{a-c}{b+d},\qquad Q^{*}=c+dP^{*}.
+\]
+The star marks ``the equilibrium value''.
+
+\begin{example}[Good news arrives]
+Let \(a=100,\ b=2,\ c=10,\ d=1\). Then
+\[
+P^{*}=\frac{100-10}{2+1}=30,\qquad Q^{*}=10+30=40 .
+\]
+Check: demand is \(100-2\cdot30=40\) and supply is \(10+30=40\). They match.
+
+Now suppose news makes the company look better. Buyers want more at every price, so \(a\) rises from 100 to 130 (the demand line shifts right). The supply side has not changed. Then
+\[
+P^{*}=\frac{130-10}{3}=40,\qquad Q^{*}=10+40=50 .
+\]
+Check: demand is \(130-2\cdot40=50\), supply is \(10+40=50\). The price rose from \$30 to \$40 because of news, with no change in the company itself.
+\end{example}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch01_shift.pdf}
+\caption{Good news shifts the demand line to the right. The meeting point moves from (40 units, \$30) to (50 units, \$40). A price move is a change in the crowd's wishes meeting an unchanged supply.}
+\label{fig:shift}
+\end{figure}
+
+This tiny model already contains the rule every trading bot lives by: \emph{prices move when information changes what traders are willing to do.} Your bot will try to guess that move before it happens, or to profit from how the move happens. Part~V is about the different ways to try.
+
+\section{How a price is found in practice}
+
+Nobody sits down and solves \(P^{*}=(a-c)/(b+d)\). Real traders do not know each other's private numbers. A price is discovered by trial and error, through offers.
+
+\begin{defn}[Definitions: bid, ask, spread, last price]
+A \term{bid} is an offer to buy at a stated price. An \term{ask} (or \term{offer}) is an offer to sell at a stated price. The \term{spread} is the gap between the best (highest) bid and the best (lowest) ask. The \term{last price} is the price of the most recent trade.
+\end{defn}
+
+For example, if the best bid is \$59.90 and the best ask is \$60.10, the spread is \$0.20. A trade happens only when someone accepts the other side's offer: a buyer pays the ask, or a seller sells to the bid. The last price just records the last time that happened.
+
+\begin{careful}[The price on your screen is a record, not an offer]
+The ``price'' you see on a chart is the last agreement. It is not a price at which you are promised a trade. If you want to buy now you usually pay the ask, which is above the last price. If you sell now you usually receive the bid, which is below it. The difference, paid every time you trade, is the first cost any bot meets. Chapter~2 explains order books properly. Chapter~36 measures this cost for options, where spreads are far wider than for stocks.
+\end{careful}
+
+\subsection{A market with no clever traders still finds the price}
+
+Here is a result worth knowing. In 1993 Gode and Sunder ran experiments where the traders were not smart at all. Each ``zero-intelligence'' trader just made random offers, with one rule: never offer a trade that loses money for you (a buyer never bids above their maximum, a seller never asks below their minimum) \cite{godesunder1993}. They found that such markets still reached nearly the best possible total gain. The authors' conclusion was that part of what we call market rationality comes from the \emph{rules of the market}, not only from clever people. Later replications found the effect depends on the exact trading rules, so treat it as a lesson about structure, not a law.
+
+I ran a version of this experiment for this book (Figure~\ref{fig:zero}). There are 20 buyers with maximums from \$100 down to \$10, and 20 sellers with minimums from \$10 up to \$100. At random, a trader speaks, and when a bid meets an ask, a trade happens at the price already waiting in the book. The market runs for 8 days, and all traders get their one unit again each morning.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch01_zero_intel.pdf}
+\caption{Prices of 89 trades made by random traders who never accept a loss. The simulation is mine (script \texttt{figs/make\_ch01.py}, fixed random seed), inspired by Gode and Sunder \cite{godesunder1993}. Individual trades are noisy, but they scatter around the \$55 equilibrium.}
+\label{fig:zero}
+\end{figure}
+
+In my run the average trade price was \$54.60 against the equilibrium of \$55. The prices were noisy (typical scatter of about \$12 around the average), but they stayed centred on the right value, and the traders captured 96.6\% of the total gain the ideal market could produce. No trader knew the equilibrium price. The price emerged from the process.
+
+\begin{idea}
+Prices are a by-product of many small, selfish, partly informed decisions. That is also why prices are noisy: any single trade can be far from the ``right'' price, and only the pattern over many trades points at it. A bot that treats every wiggle as a message will mostly be fooled by noise.
+\end{idea}
+
+\section{Price as a summary of information}
+
+Why does the price react to news at all? Because each trader's maximum price comes from a belief about the asset's value, and news changes beliefs. The economist Friedrich Hayek argued in 1945 that the real job of a price is to gather scattered knowledge: no single person knows everything, but the price carries what everyone's trades revealed \cite{hayek1945}.
+
+There is a simple piece of maths behind why this works. Suppose the asset has a true value \(V\) that nobody knows exactly. Each of \(n\) traders makes a private estimate \(X_i = V + e_i\), where \(e_i\) is a random error with typical size \(\sigma\) (standard deviation, a measure of typical spread, covered in Chapter~7). If the errors are \emph{independent}, they partly cancel when averaged, and the typical error of the average shrinks by \(\sqrt{n}\):
+\[
+\text{typical error of average}=\frac{\sigma}{\sqrt{n}} .
+\]
+With \(\sigma=\$10\) and \(n=100\) traders, the average is off by about \(\$10/\sqrt{100}=\$1\).
+
+Real traders share information sources, so their errors are not independent. Let \(\rho\) (the Greek letter rho) be the \term{correlation} of two traders' errors: 0 means unrelated, 1 means identical. For \(n\) traders each with error variance \(\sigma^{2}\) and pairwise correlation \(\rho\), the variance of the average error is
+\[
+\operatorname{Var}\!\left(\frac1n\sum_{i=1}^{n}e_i\right)
+=\frac{1}{n^{2}}\Bigl[n\sigma^{2}+n(n-1)\rho\sigma^{2}\Bigr]
+=\sigma^{2}\Bigl[\rho+\frac{1-\rho}{n}\Bigr].
+\]
+The first step counts \(n\) variance terms and \(n(n-1)\) covariance terms. As \(n\to\infty\), the typical error does not go to zero. It settles at \(\sigma\sqrt{\rho}\). Mistakes that everyone shares can never be averaged away.
+
+\begin{example}[How much does sharing mistakes matter?]
+Take \(\sigma=\$10\) and \(n=100\).
+\begin{itemize}
+\item \(\rho=0\): typical error \(=10\sqrt{0+1/100}=\$1.00\).
+\item \(\rho=0.2\): \(10\sqrt{0.2+0.8/100}=10\sqrt{0.208}\approx\$4.56\).
+\item \(\rho=0.5\): \(10\sqrt{0.5+0.5/100}=10\sqrt{0.505}\approx\$7.11\).
+\end{itemize}
+A modest shared bias of \(\rho=0.2\) leaves the crowd almost five times worse than independent errors would. Figure~\ref{fig:crowd} shows the whole picture.
+\end{example}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch01_crowd.pdf}
+\caption{Typical error of the crowd's average estimate (\(\sigma=\$10\)). With independent errors (green) the crowd keeps getting better. With shared errors the curves flatten at \(\sigma\sqrt{\rho}\).}
+\label{fig:crowd}
+\end{figure}
+
+This explains both things you need to believe at once:
+\begin{enumerate}
+\item Market prices are usually \emph{hard to beat}, because they average many informed opinions.
+\item Market prices are sometimes \emph{very wrong}, because the crowd's errors are correlated: everyone reads the same news, follows the same fashions and fears the same things. Manias and crashes are shared errors.
+\end{enumerate}
+
+\section{Efficient markets: how hard is it to beat the price?}
+
+If the price already averages everyone's information, is there anything left to find? Eugene Fama organized this question in 1970 with the \term{efficient market hypothesis} \cite{fama1970}: prices \emph{fully reflect} the available information. He separated three strengths of the claim:
+
+\begin{center}
+\begin{tabular}{p{2.6cm}p{5.2cm}p{5.2cm}}
+\toprule
+Form & Prices already reflect\ldots & Then this cannot make money\\
+\midrule
+Weak & All past prices and volumes & Studying old charts\\
+Semi-strong & All public information (news, financial reports) & Reading the news faster or more carefully than the crowd, on average\\
+Strong & Public and private information & Even secret inside information\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The intuition is a feedback loop. If a pattern gave an easy, reliable profit, many traders would trade on it. Their buying and selling would move the price until the profit disappeared. So any pattern that is easy to find tends to destroy itself.
+
+\subsection{Why perfect efficiency cannot be true}
+
+In 1980, Sanford Grossman and Joseph Stiglitz pointed out a contradiction \cite{grossmanstiglitz1980}. Suppose prices reflected \emph{all} information perfectly. Then gathering information would be pointless, because you could just read the price. But then nobody would gather information, and the price would stop reflecting it. So prices must stay \emph{partly} inefficient, just enough to pay the people who do the work of finding information.
+
+\begin{idea}[Edge is small and it is a wage]
+Markets are not perfectly efficient and not completely random. They sit in between, where the profit left for careful analysis is roughly the cost of doing that analysis. For a retail bot, three consequences follow. Any real edge will be small. It must survive trading costs, which are the same size as the edge. And it must be tested with great care, since small edges are easily confused with luck. Parts~IV and~VI are about exactly this.
+\end{idea}
+
+\section{Who makes money, and who is on the other side?}
+\label{sec:whowins}
+
+\begin{defn}[Zero-sum and positive-sum]
+A game is \term{zero-sum} if one player's gain is exactly another's loss, so the total is zero. It is \term{positive-sum} if the total can be above zero, because value is created.
+\end{defn}
+
+Two different things are called ``trading'', and they differ here.
+
+\begin{itemize}
+\item \textbf{Owning an asset} (for example a share) can be positive-sum. A company earns profits and the owner is paid for waiting and for taking risk. The extra average return an investor earns for holding risky assets rather than safe ones is called the \term{risk premium}. A long-term holder of a broad set of shares collects it, in the long run, with no cleverness.
+\item \textbf{A derivative contract} such as an option is \term{zero-sum between the two sides} (a \term{derivative} is a contract whose value is derived from another asset's price). If you buy an option and make \$300, the person who sold it to you lost \$300. Nothing was created. After fees, the pair together lose, so the whole game is \emph{negative-sum} for traders.
+\end{itemize}
+
+Your bot is going to trade options, so this matters. Every time the bot makes money, a counterparty lost it, and that counterparty is often a professional with better data, a faster connection and lower costs. Your bot has to know \emph{why} that counterparty would take the other side.
+
+\subsection{What the evidence says about active traders}
+
+Barber and Odean studied the accounts of about 66,000 households at a large US discount broker from 1991 to 1996. The households that traded the most earned 11.4\% a year, while the stock market returned 17.9\% over the same years. The average household earned 16.4\% a year and turned over 75\% of its portfolio annually. The authors blame overconfidence: trading too much, with too little edge to pay the costs \cite{barberodean2000}.
+
+\begin{careful}[How much to trust this]
+This is one sample from one broker, in one period that was a strong bull market. It does not prove every active trader loses. It does show that high activity with costs is not automatically rewarded, and it is exactly the mistake a bot can make faster than a human.
+\end{careful}
+
+\subsection{Where an edge could come from}
+
+Every strategy that makes money must answer ``who is on the other side, and why are they willing to lose?'' The common answers fall into five groups. The ratings are my own judgment for a retail bot that decides once per hour; they are not measured facts.
+
+{\small
+\begin{longtable}{p{2.5cm}p{4.2cm}p{3.7cm}p{2.4cm}}
+\toprule
+Source of edge & Idea & Who is on the other side & Fit for hourly retail bot\\
+\midrule
+Risk premium & Get paid for holding risk others want to avoid (owning shares, selling insurance-like option contracts) & Someone who wants protection and will pay for it & Plausible, but losses arrive suddenly and large\\
+Behaviour & Exploit predictable mistakes: overreaction, herding, fear & Emotional or biased traders & Possible, but fades once widely known\\
+Structure & Trade against people who \emph{must} trade, such as funds rebalancing or margin calls & Forced traders who do not care about price & Possible, but needs detailed knowledge\\
+Information and speed & Know something sooner than others & Slower traders & Weak at one decision per hour, except for slow, hard-to-read information\\
+Low cost & Not an edge by itself, but cheaper trading keeps a small edge alive & Nobody & Essential\\
+\bottomrule
+\end{longtable}}
+
+\section{Words you will see everywhere}
+
+{\small
+\begin{longtable}{p{3.0cm}p{10.3cm}}
+\toprule
+Word & Meaning\\
+\midrule
+Asset & Something you can own that is expected to hold value, such as a share or a bond.\\
+Security & A tradable financial asset, such as a share, a bond or an option.\\
+Primary market & Where an asset is first created and sold, such as a company selling new shares to raise money.\\
+Secondary market & Where owners trade the existing asset with each other. This is where your bot will operate.\\
+Exchange & A regulated, organized venue with public rules where buyers and sellers are matched (Chapter~2).\\
+Over-the-counter (OTC) & Trades made directly between two parties, not on a public exchange.\\
+Liquidity & How easily you can trade a meaningful amount without moving the price against yourself. A liquid asset has many buyers and sellers and a narrow spread.\\
+Volatility & How much and how fast a price moves around. High volatility means big swings (defined precisely in Chapters~7 and~9).\\
+Derivative & A contract whose value depends on another asset's price, such as an option.\\
+\bottomrule
+\end{longtable}}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules you can already write down]
+\begin{enumerate}
+\item \textbf{Assume the price is mostly right.} A bot needs a specific, nameable reason for a trade to win, and a name for who loses.
+\item \textbf{Treat the spread and fees as part of the model.} At small edges, costs decide whether a strategy is alive.
+\item \textbf{Expect noise.} Any single price move tells you little. Decisions must rest on patterns over many observations.
+\item \textbf{Options are zero-sum between two sides.} The bot's counterparties are professionals. Prefer ideas where the other side is paid for a service, such as insurance.
+\item \textbf{Beware shared errors.} When everything agrees, the crowd's mistake may be the very thing you are about to repeat.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A price is an agreement between a buyer's maximum and a seller's minimum. The equilibrium price makes willing buyers equal willing sellers.
+\item News changes what traders are willing to do, which shifts the price. With linear curves, \(P^{*}=(a-c)/(b+d)\).
+\item Prices are found by offers (bids and asks). The price on your screen is a record of the last trade, and the spread is a cost you pay.
+\item Crowds average away independent errors by \(1/\sqrt{n}\), but shared errors stay: the error floor is \(\sigma\sqrt{\rho}\).
+\item Markets are partly efficient. Grossman and Stiglitz showed they must stay inefficient enough to reward information gathering, so edges are small and cost matters.
+\item Options are zero-sum between the two sides, and active retail trading has historically often lost money after costs.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Buyers will pay at most \$95, 85, 75, 65, 55, 45. Sellers will take at least \$35, 45, 55, 65, 75, 85. Find the equilibrium price, the number of trades and the total gain.
+\item Demand is \(Q=120-2P\) and supply is \(Q=20+P\). Find \(P^{*}\) and \(Q^{*}\).
+\item Four traders each have independent estimate errors of typical size \$8. What is the typical error of their average? What if their errors have correlation 0.5?
+\item In one sentence: why can a market never be perfectly efficient?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item At \$65 there are 4 willing buyers (95, 85, 75, 65) and 4 willing sellers (35, 45, 55, 65), so \(P^{*}=\$65\) with 4 trades. Gains: buyers \(30+20+10+0=60\), sellers \(30+20+10+0=60\), total \$120.
+\item \(120-2P=20+P\Rightarrow P^{*}=100/3\approx\$33.33\), \(Q^{*}=20+33.33\approx53.3\). Check: \(120-66.67=53.3\).
+\item Independent: \(8/\sqrt4=\$4\). With \(\rho=0.5\): \(8\sqrt{0.5+0.5/4}=8\sqrt{0.625}\approx\$6.32\).
+\item If prices already held all information, nobody would be paid to collect it, so nobody would, and the prices would stop holding it \cite{grossmanstiglitz1980}.
+\end{enumerate}
+\end{example}

@@ -1,0 +1,135 @@
+\chapter{Formula Sheet}
+
+Every formula in the book, in one place, with the chapter where it is explained and a worked check. Symbols are defined in Appendix~D.
+
+\section*{Returns and statistics (Chapters 6 to 9)}
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{3.6cm}}
+\toprule
+Name & Formula & Check\\
+\midrule
+Simple return & \(R=P_t/P_{t-1}-1\) & 100 to 110: 10\%\\
+Log return & \(r=\ln(P_t/P_{t-1})\) & \(\ln1.10=9.53\%\)\\
+Annualized volatility & \(\sigma_{\text{ann}}=\sigma_{\text{daily}}\sqrt{252}\) & \(1\%\to15.9\%\)\\
+Sharpe ratio & \(\mathrm{SR}=(\bar R-r_f)/\sigma\) & as annualized\\
+Standard error of mean & \(s/\sqrt n\) & \\
+Autocorrelation & \(\rho_k=\mathrm{corr}(x_t,x_{t-k})\) & \\
+Recovery gain after loss \(d\) & \(d/(1-d)\) & 50\% needs 100\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Options (Chapters 12 to 16)}
+\begin{center}
+\small
+\begin{tabular}{p{4.0cm}p{6.2cm}p{3.2cm}}
+\toprule
+Name & Formula & Check\\
+\midrule
+Call payoff & \(\max(S_T-K,0)\) & \\
+Put payoff & \(\max(K-S_T,0)\) & \\
+Long call profit & \(\max(S_T-K,0)-C\) & \\
+Put-call parity & \(C-P=S-Ke^{-rT}\) & 4.49 \(-\) 3.49 = 0.995\\
+Black--Scholes call & \(C=S\,N(d_1)-Ke^{-rT}N(d_2)\) & 4.49\\
+\(d_1\) & \(\dfrac{\ln(S/K)+(r+\tfrac12\sigma^2)T}{\sigma\sqrt T}\) & 0.15\\
+\(d_2\) & \(d_1-\sigma\sqrt T\) & 0.05\\
+One-step tree up-probability & \(q=(e^{rT}-d)/(u-d)\) & Ch.~14\\
+Expected move & \(S\sigma\sqrt T\) & 100, 20\%, 30 days: 5.7\\
+VIX to monthly move & \(\mathrm{VIX}/\sqrt{12}\) & 16 \(\to\) 4.6\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Greeks (Chapter 15)}
+\begin{center}
+\small
+\begin{tabular}{p{3.2cm}p{6.6cm}p{3.6cm}}
+\toprule
+Name & Formula & Check (example call)\\
+\midrule
+Delta & call \(N(d_1)\); put \(N(d_1)-1\) & 0.56; \(-0.44\)\\
+Gamma & \(\varphi(d_1)/(S\sigma\sqrt T)\) & 0.0394\\
+Theta (approx.) & \(-\tfrac12\sigma^2S^2\Gamma\) (plus rate term) & \(-0.027\)/day\\
+Vega & per 1 vol point & 0.197\\
+Delta-gamma estimate & \(\Delta V\approx\Delta\,\Delta S+\tfrac12\Gamma(\Delta S)^2\) & +\$2: 1.198\\
+Position delta & \(\Delta\times100\times\text{contracts}\) & \\
+Beta-weighted delta & \(\text{shares}\times\beta\times(P_{\text{stock}}/P_{\text{index}})\) & 13 ETF shares\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Spreads (Chapters 17 and 18)}
+\begin{center}
+\small
+\begin{tabular}{p{4.4cm}p{8.4cm}}
+\toprule
+Name & Formula\\
+\midrule
+Debit spread maximum loss & the debit paid\\
+Debit spread maximum profit & width \(-\) debit\\
+Credit spread maximum profit & the credit\\
+Credit spread maximum loss & width \(-\) credit\\
+Break-even win rate (credit spread) & \(1-\text{credit}/\text{width}\)\\
+Iron condor maximum loss & wing width \(-\) total credit\\
+Covered call breakeven & purchase price \(-\) premium\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Risk and sizing (Chapters 21 to 24)}
+\begin{center}
+\small
+\begin{tabular}{p{4.0cm}p{6.2cm}p{3.2cm}}
+\toprule
+Name & Formula & Check\\
+\midrule
+Contracts & \(\lfloor\text{risk budget}/\text{max loss per contract}\rfloor\) & \(200/398\to0\)\\
+Kelly fraction & \(f^*=(bp-q)/b\) & \(p=.55,b=1\): 10\%\\
+Growth per bet & \(g(f)=p\ln(1+bf)+q\ln(1-f)\) & 0.50\%\\
+Two-asset volatility & \(\sqrt{w^2\sigma_1^2+(1-w)^2\sigma_2^2+2w(1-w)\rho\sigma_1\sigma_2}\) & 14.1\%\\
+Diversification floor & \(\sigma\sqrt\rho\) & 14.1\%\\
+Normal VaR (95\%, 99\%) & \(1.645\,\sigma\); \(2.326\,\sigma\) & \\
+Normal ES (95\%) & \(2.06\,\sigma\) & \\
+Gambler's ruin & \((q/p)^N\) & \(N=10\): 13.4\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Strategies (Chapters 25 to 29)}
+\begin{center}
+\small
+\begin{tabular}{p{4.0cm}p{6.2cm}p{3.2cm}}
+\toprule
+Name & Formula & Check\\
+\midrule
+Simple moving average & mean of last \(k\) closes & 104.33\\
+Mean reversion step & \(x_{t+1}-\mu=\varphi(x_t-\mu)+\varepsilon\) & \\
+Half-life & \(-\ln2/\ln\varphi\) & \(\varphi=.905\): 6.9\\
+z-score & \((x-\bar x)/s\) & \\
+Pairs spread & \(\ln P^A-\beta\ln P^B\) & \\
+Short hedged option, one day & \(\approx-\tfrac12\Gamma(\Delta S)^2-\Theta\) & Ch.~28\\
+Avellaneda--Stoikov reservation price & \(r=s-q\gamma\sigma^2(T-t)\) & 99.75\\
+A--S spread & \(\gamma\sigma^2(T-t)+\tfrac2\gamma\ln(1+\gamma/k)\) & 1.316\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Testing (Chapters 30 to 37)}
+\begin{center}
+\small
+\begin{tabular}{p{4.0cm}p{6.2cm}p{3.2cm}}
+\toprule
+Name & Formula & Check\\
+\midrule
+Ridge penalty & \(\lambda\sum\beta_j^2\) & \\
+Q-learning update & \(Q\leftarrow Q+\alpha[r+\gamma\max Q'-Q]\) & 0.145\\
+SE of Sharpe (annual) & \(\sqrt{(1+\tfrac12\mathrm{SR}^2)/n}\) & 0.59 (3 yrs)\\
+Expected best of \(N\) & \(\sigma[(1-\gamma)\Phi^{-1}(1-\tfrac1N)+\gamma\Phi^{-1}(1-\tfrac1{Ne})]\) & 1.46 (\(N=100\))\\
+Deflated Sharpe ratio & see Ch.~35 & 0.525\\
+Break-even win rate after costs & \(1-(\text{credit}-\text{costs})/\text{width}\) & 81.9\%\\
+Years for \(t=2\) & \(n=4(1+\tfrac12\mathrm{SR}^2)/\mathrm{SR}^2\) & SR 1: 6\\
+SE of a win rate & \(\sqrt{\hat p(1-\hat p)/n}\) & \\
+\bottomrule
+\end{tabular}
+\end{center}

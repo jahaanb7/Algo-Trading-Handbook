@@ -1,0 +1,127 @@
+\chapter{Implied Volatility, the Smile and the Surface}
+
+\begin{idea}[The one idea of this chapter]
+Volatility is the one input to option pricing that nobody can observe. So the market turns the formula around: given the price an option actually trades at, solve for the volatility that makes Black--Scholes agree. That number, the implied volatility, is the market's price of uncertainty, and it differs across strikes and expiries in a systematic way. An options bot is largely a machine that compares this implied number with its own view of what will happen.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The storm forecast hidden inside the fee & Implied volatility & \S\ref{sec:iv}\\
+The storms that actually arrive & Realized volatility & \S\ref{sec:rv2}\\
+Insurers charging more for the worst storms & The volatility smile or skew & \S\ref{sec:smile}\\
+Fees for cover this month versus next year & The term structure & \S\ref{sec:term}\\
+The harbour's own gauge of how nervous everyone is & The VIX index & \S\ref{sec:vix}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Implied volatility}
+\label{sec:iv}
+
+\begin{defn}[Definition: implied volatility]
+The \term{implied volatility (IV)} of an option is the value of \(\sigma\) for which the Black--Scholes price equals the option's market price. It is found by trial: the price rises with \(\sigma\) (vega is positive), so you adjust \(\sigma\) up or down until the formula matches.
+\end{defn}
+
+\begin{example}[Backing out a volatility]
+\(S=100\), \(K=100\), \(r=4\%\), \(T=30/365\). The call is quoted at a mid-price of \$2.45. Black--Scholes gives \$2.45 at \(\sigma=20\%\) (and \$3.02 at 25\%). So the implied volatility is 20\%. A bot does this numerically with a root-finding method such as bisection: start with a low and a high guess, take the midpoint, and keep the half that brackets the price.
+\end{example}
+
+IV is quoted as an annualized percentage (Chapter~6). A 20\% IV for 30 days implies a one-standard-deviation move of about \(20\%\times\sqrt{30/365}=5.7\%\). This makes IV a quick way to read what the market expects: the \term{expected move} of the stock over \(T\) is roughly \(S\,\sigma\sqrt T\).
+
+\begin{careful}[IV is a price, not a forecast]
+Implied volatility mixes the market's expectation of future volatility with a premium for bearing the risk (Section~\ref{sec:vrp}). A high IV does not mean the stock will move that much, and a low IV does not mean calm. It means options are expensive or cheap relative to the Black--Scholes yardstick.
+\end{careful}
+
+\section{Realized volatility}
+\label{sec:rv2}
+
+\term{Realized volatility} is what the stock actually did: the annualized standard deviation of its returns over a past window (Chapter~6). With \(n\) daily log returns \(r_i\),
+\[
+\sigma_{\text{realized}}=\sqrt{252}\times\sqrt{\frac{1}{n-1}\sum_{i=1}^{n}(r_i-\bar r)^2}.
+\]
+The comparison of implied against realized volatility is the starting point of volatility trading: if you pay 25\% implied and the stock then realizes 18\%, the options were dear.
+
+\section{The smile and the skew}
+\label{sec:smile}
+
+If Black--Scholes were right, every option on the same stock and expiry would have the same implied volatility, whatever the strike. In reality IV changes with the strike. Plotted against strike, it often curves, hence the \term{volatility smile}. For stock indices the curve usually slopes down to the right, a \term{skew}: out-of-the-money puts (low strikes) have higher IV than out-of-the-money calls.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch16_smile.pdf}
+\caption{\emph{Illustrative shapes, not market data.} Left: the typical patterns of implied volatility across strikes for an index (skew) and a single stock (smile), against the flat line Black--Scholes assumes. Right: IV against time to expiry in a calm market (rising) and a stressed market (falling).}
+\label{fig:smile}
+\end{figure}
+
+Rubinstein documented a significant, changing smile pattern in S\&P~500 index option prices after the crash of October 1987, with index smiles typically sloping downward \cite{rubinstein1994}. The standard explanation, in plain words: the crash taught the market that large drops happen much more often than a normal curve says (Chapter~7), so protection against drops (puts) is priced above what a constant volatility implies. It also reflects demand: investors buy index puts as insurance, and sellers want to be paid more for the risk.
+
+In the Harbour: after a great storm, insurers permanently charge more for cover against the worst storms than for ordinary rough weather, and the fee schedule slopes up toward the severe end.
+
+\begin{example}[Reading a skew]
+An index trades at 100, with three-month options. A 90-strike put has IV 26\%, the 100-strike has 20\%, and a 110-strike call has 17\%. Black--Scholes at a flat 20\% prices the 90 put at \$0.58 (three months, 4\% rate), but at the market's 26\% it costs \$1.26, more than double. The market is paying extra for the left tail. If your bot sells that put and the stock stays above 90, it keeps that extra, and if the stock falls hard, it pays.
+\end{example}
+
+\section{The term structure}
+\label{sec:term}
+
+IV also differs across expiries. In calm markets, longer-dated options usually have higher IV (an upward-sloping term structure): there is more time for something to happen. In a panic the pattern inverts: near-term IV jumps above long-term IV, since the immediate future is the uncertain part (Figure~\ref{fig:smile}, right). Together, IV across strikes and expiries forms a surface, the \term{volatility surface}. A bot should read the surface as a whole, because picking a single contract by its IV alone ignores where on the surface it sits.
+
+\section{The VIX}
+\label{sec:vix}
+
+The Cboe Volatility Index (VIX) is the best-known summary of implied volatility. It measures the market's expectation of 30-day volatility of the S\&P~500, computed from a wide range of out-of-the-money SPX puts and calls with expirations between 23 and 37 days \cite{cboevix}. It is built from a formula for pricing variance, not from a single option, so it does not depend on one strike's IV. Quoted in annualized percentage points, a VIX of 20 means an implied one-month standard deviation of about \(20/\sqrt{12}=5.8\%\) for the index.
+
+\section{Variance risk premium: why IV is usually above realized}
+\label{sec:vrp}
+
+On average, implied volatility for index options has exceeded the volatility later realized. Carr and Wu found strongly negative variance risk premiums for the S\&P~500 and other indices, meaning that an investor who is long variance (pays implied variance and receives realized) lost on average, while the seller of variance earned a premium \cite{carrwu2009}. Coval and Shumway found that at-the-money S\&P~500 straddles bought at zero market exposure lost around 3\% per week on average, also pointing to a premium that sellers collect \cite{covalshumway2001}.
+
+The usual interpretation is insurance: people pay more than the statistical average for protection against crashes and volatility spikes, so sellers of that protection earn a premium on average, in exchange for bearing rare, large losses. Chapter~20 returns to this with an example of what the premium looks like and what it costs.
+
+\begin{careful}[A premium on average is not a profit for you]
+The studies describe averages over decades, on indices, before your costs and sizing. The bid-ask spread on options is large, so the premium available after costs may be small. Muravyev and Pearson find that effective option trading costs are well below conventional spread measures \emph{for traders who can time their executions}, while traders who cannot pay the full conventional half-spread \cite{muravyevpearson2020}. An hourly bot that cannot time executions should plan to pay close to the full half-spread.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Store implied volatility with every quote.} Compute it from the mid-price and log the inputs (spot, rate, dividends, time).
+\item \textbf{Always compare implied to realized.} Keep rolling realized volatility at several windows next to IV, and log the gap.
+\item \textbf{Read the surface, not one number.} Record IV across strikes and expiries each hour, so skew and term structure are features.
+\item \textbf{Treat IV spikes as regime signals.} A jump in IV across the surface means a changed market, so size down or stand aside (Chapter~23).
+\item \textbf{Assume you pay the spread.} Build the cost of crossing the bid-ask into any claimed edge from the variance premium.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item Implied volatility is the \(\sigma\) that makes Black--Scholes match the market price. It is quoted annualized.
+\item The expected move over \(T\) is about \(S\sigma\sqrt T\).
+\item IV varies with strike (smile or skew) and with expiry (term structure), forming a surface. Index puts carry a skew since the 1987 crash.
+\item The VIX is the market's 30-day S\&P~500 volatility estimate from option prices.
+\item IV has on average exceeded realized volatility for index options, a premium that sellers earn and bear tail risk for.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A stock at \$200 has 30-day IV of 24\%. What is the approximate one-standard-deviation move over the 30 days?
+\item The VIX is 16. What implied one-month standard deviation does that suggest for the S\&P~500?
+\item Daily log returns over 21 days have a sample standard deviation of 0.9\%. What is the annualized realized volatility?
+\item Why might out-of-the-money puts on an index have higher IV than out-of-the-money calls?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(200\times0.24\times\sqrt{30/365}=200\times0.24\times0.2867=\$13.76\), about 6.9\%.
+\item \(16/\sqrt{12}=4.6\%\).
+\item \(0.9\%\times\sqrt{252}=14.3\%\).
+\item Investors buy puts for protection, and large drops have happened far more often than a normal curve implies, so the market charges more for left-tail cover than a constant volatility would.
+\end{enumerate}
+\end{example}

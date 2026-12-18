@@ -1,0 +1,80 @@
+% Shared preamble for the Trading Bot Handbook (XeLaTeX). One typeface, one theme.
+\usepackage{fontspec}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{STIXTwoText-Regular.otf}[BoldFont=STIXTwoText-Bold.otf,ItalicFont=STIXTwoText-Italic.otf,BoldItalicFont=STIXTwoText-BoldItalic.otf]
+\setsansfont{STIXTwoText-Regular.otf}[BoldFont=STIXTwoText-Bold.otf,ItalicFont=STIXTwoText-Italic.otf,BoldItalicFont=STIXTwoText-BoldItalic.otf]
+\setmathfont{STIXTwoMath-Regular.otf}
+\usepackage[a4paper,inner=26mm,outer=22mm,top=28mm,bottom=28mm]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{14213D}
+\definecolor{accent}{HTML}{0B6E4F}
+\definecolor{warn}{HTML}{B3541E}
+\definecolor{paper}{HTML}{F6F4EE}
+\definecolor{rule}{HTML}{C9C5B8}
+
+% ---- headings: same face, ink colour, generous space above, less below ----
+\setkomafont{disposition}{\normalfont\bfseries\color{ink}}
+\setkomafont{chapter}{\normalfont\bfseries\color{ink}}
+\setkomafont{section}{\normalfont\Large\bfseries\color{ink}}
+\setkomafont{subsection}{\normalfont\large\bfseries\color{ink}}
+\setkomafont{subsubsection}{\normalfont\bfseries\itshape\color{ink}}
+\RedeclareSectionCommand[beforeskip=3.2ex plus .8ex minus .3ex,afterskip=1.4ex plus .2ex]{section}
+\RedeclareSectionCommand[beforeskip=2.6ex plus .6ex minus .2ex,afterskip=1.1ex plus .2ex]{subsection}
+\RedeclareSectionCommand[beforeskip=2.2ex plus .5ex,afterskip=0.9ex]{subsubsection}
+\renewcommand*{\chapterformat}{\MakeUppercase{\chapapp}\nobreakspace\thechapter}
+\renewcommand*{\chapterlinesformat}[3]{%
+  \parbox[b]{\linewidth}{\raggedright
+    {\color{accent}\normalfont\bfseries\small\textls[120]{#2}}\par\vspace{3mm}%
+    {\color{ink}\normalfont\bfseries\fontsize{27}{31}\selectfont #3}\par\vspace{3.5mm}%
+    {\color{accent}\rule{\linewidth}{1.2pt}}}}
+\RedeclareSectionCommand[beforeskip=0pt,afterskip=9mm,font={}]{chapter}
+\renewcommand*{\partformat}{\color{accent}Part \thepart}
+
+% ---- callout boxes: same look, clear space above and below ----
+\tcbset{callout/.style={enhanced,breakable,arc=0pt,boxrule=0pt,leftrule=3pt,
+  top=3mm,bottom=2.2mm,left=3mm,right=3mm,before skip=1.1em plus .3em,after skip=1.1em plus .3em,
+  fonttitle=\bfseries\small,attach boxed title to top left={yshift=-2.2mm},boxed title style={boxrule=0pt,arc=0pt}}}
+\newtcolorbox{idea}[1][Intuition]{callout,colback=accent!6,colframe=accent,title={#1},coltitle=accent,colbacktitle=accent!6}
+\newtcolorbox{careful}[1][Watch out]{callout,colback=warn!6,colframe=warn,title={#1},coltitle=warn,colbacktitle=warn!6}
+\newtcolorbox{defn}[1][Definition]{callout,colback=ink!5,colframe=ink,title={#1},coltitle=ink,colbacktitle=ink!5}
+\newtcolorbox{example}[1][Worked example]{callout,colback=paper,colframe=rule,title={#1},coltitle=ink,colbacktitle=paper}
+
+\newcommand{\subhead}[1]{\par\vspace{4.5mm}{\bfseries\color{ink}\large #1}\par\vspace{1.2mm}}
+\newcommand{\term}[1]{\textbf{#1}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus .1em}
+\linespread{1.1}
+\setlist{nosep,leftmargin=1.4em,itemsep=0.25em,topsep=0.3em}
+\setlength{\abovedisplayskip}{0.8em}\setlength{\belowdisplayskip}{0.8em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter\ \ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ \ #1}}
+\setlength{\headheight}{22pt}
+\fancyhead[L]{\small\color{ink!70}\leftmark}
+\fancyhead[R]{\small\color{ink!70}\rightmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---- no stretched pages, no blank pages ----
+\raggedbottom          % do not stretch spacing to fill short pages
+\clubpenalty=10000 \widowpenalty=10000
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}

@@ -1,0 +1,132 @@
+\chapter{Architecture: Data, Signals, Risk, Execution, Logging and Scheduler}
+
+\begin{idea}[The one idea of this chapter]
+A trading bot is not a clever formula. It is a small set of dull, separate parts, each doing one job, connected in a fixed order, with the part that can stop everything standing outside the chain. Separation is what makes it testable: you can replay history through the same parts that run live. This chapter lays out the parts, what each may and may not do, and the data they pass to one another.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+The harbour bell that rings each hour & The scheduler & \S\ref{sec:parts}\\
+The clerk who copies the chalkboard into the logbook & The data collector and snapshot store & \S\ref{sec:parts}\\
+The customs officer who checks every cargo against the rules & The risk layer & \S\ref{sec:parts}\\
+The clerk who compares the captain's ledger with the harbour's & The reconciler & \S\ref{sec:recon}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The parts}
+\label{sec:parts}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch39_architecture.pdf}
+\caption{The bot as a chain of separate parts, once an hour. The kill switch and monitor (orange) sit outside the chain, watch the broker's records, and can stop everything.}
+\label{fig:arch}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Scheduler.} Wakes the bot once an hour during market hours and runs one \term{cycle}. It knows the exchange calendar (holidays, early closes, Chapter~5), skips closed days, and makes sure two cycles never overlap. It is the only part that knows about the clock.
+\item \textbf{Data collector.} Fetches the underlying's price and the option chains, stamps each item with its receipt time (Chapter~32), validates it (Chapter~33), and writes the \emph{raw} snapshot to storage before anything else touches it.
+\item \textbf{Signals.} Pure functions: given the snapshot and the current positions, they return \term{proposals} (``open this spread at this limit''). They have no access to the broker and cannot place orders. This is what makes backtesting honest, because the same function runs in test and live.
+\item \textbf{Risk layer.} Checks every proposal against the hard limits of Chapter~24: maximum loss per position, total open risk, daily loss, drawdown halt, liquidity filters, event calendar, no undefined risk (Chapter~18). It can approve, shrink or reject, and its decision is logged with the reason.
+\item \textbf{Execution.} Turns approved proposals into combo orders with limit prices (Chapter~36), sends them, tracks fills, cancels stale orders. It is the only part that talks to the broker for orders.
+\item \textbf{Broker.} A paper account first (Chapter~40).
+\item \textbf{Reconciler.} Compares the bot's own record of positions and cash with the broker's, every cycle and at each start (\S\ref{sec:recon}).
+\item \textbf{Logger and snapshot store.} Records everything needed to replay a decision: inputs, outputs, versions, timings, errors.
+\item \textbf{Kill switch and monitor.} A separate process (Chapter~41).
+\item \textbf{Reporter.} Builds the daily summary (Chapter~42).
+\end{enumerate}
+
+\subsection{What each part may not do}
+
+The rules that keep the design safe are about what is \emph{forbidden}.
+\begin{itemize}
+\item Signals may not call the broker or read the clock directly (they receive the time as an input).
+\item Only execution may send orders, and only after the risk layer has approved them.
+\item The risk layer may not be bypassed by a configuration setting.
+\item Nothing may overwrite raw data.
+\item The kill switch may not depend on the code that it supervises.
+\end{itemize}
+
+\section{One cycle, step by step}
+
+\begin{enumerate}
+\item The scheduler starts a cycle with a unique cycle number and the current time.
+\item The reconciler checks positions and cash against the broker. If there is a mismatch, the cycle stops and raises an alert.
+\item The data collector fetches and stores snapshots. If data is stale or invalid, the cycle stops without trading.
+\item The portfolio is revalued at current bids and asks. Expiring positions and dividend dates are handled (Chapter~19).
+\item Signals produce proposals. Exits and risk reductions come first.
+\item The risk layer filters the proposals.
+\item Execution sends the approved orders, and waits a bounded time for fills.
+\item The reconciler checks again. Everything is written to the log.
+\end{enumerate}
+
+\section{Reconciliation}
+\label{sec:recon}
+
+\begin{defn}[Definition: reconciliation]
+\term{Reconciliation} is the comparison of the bot's internal record (positions, cash, open orders) with the broker's record, and the handling of any difference.
+\end{defn}
+
+The broker's record is the truth. Differences come from partial fills, assignments overnight (Chapter~19), corporate actions, rejected orders and bugs. A bot that trusts its own books will gradually drift from reality. The rule is: on any unexplained difference, stop, alert, and require a human.
+
+\section{State and storage}
+
+Keep it simple. A single file-based database (for example SQLite, a small database stored in one file) is enough for an hourly bot. Tables for snapshots, proposals, risk decisions, orders, fills, positions and events. Back up daily. Use \emph{append-only} logs for decisions, so history cannot be rewritten.
+
+\section{Configuration and versions}
+
+Parameters live in a single configuration file under version control, never edited live. Each cycle's log records the code version and configuration hash. Then any decision can be reproduced: give the same snapshot, the same code and the same configuration to the signals and you must get the same proposal. A test that does exactly this is worth writing first.
+
+\section{Testing the parts}
+
+\begin{itemize}
+\item \textbf{Unit tests} for pricing, Greeks, payoffs and maximum-loss calculations, against the worked numbers in this book.
+\item \textbf{Property tests,} for example: every proposed spread has a computed maximum loss; no order is ever larger than the limit.
+\item \textbf{Replay tests:} run recorded snapshots through the cycle and compare with the stored decisions.
+\item \textbf{Fault tests:} feed stale data, a crossed quote, a broker timeout, a rejected order, and assert that the bot stops or recovers safely.
+\end{itemize}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{One job per part,} connected in the order shown, with signals unable to reach the broker.
+\item \textbf{Raw data first, then everything else,} and never overwritten.
+\item \textbf{Risk approval is mandatory} for every order, and logged with reasons.
+\item \textbf{Reconcile with the broker every cycle,} and stop on any unexplained difference.
+\item \textbf{Make every decision reproducible} from stored inputs, code version and configuration hash.
+\item \textbf{Write the fault tests before the strategy.}
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item The bot is a chain: scheduler, data, signals, risk, execution, broker, reconciler, logger. The kill switch stands outside.
+\item Signals are pure functions that propose, and cannot order. Risk approves, and execution alone sends orders.
+\item The broker's records are the truth. Reconciliation stops the bot on any mismatch.
+\item Log enough to replay every decision, and test the failure cases.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item Which part may place orders?
+\item The bot thinks it holds 2 spreads and the broker shows 3. What happens?
+\item Why must signals be pure functions of their inputs?
+\item Why is raw data written before cleaning?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Only execution, and only for orders approved by the risk layer.
+\item The reconciler finds a mismatch, the cycle stops, an alert is raised and a human investigates.
+\item So that the same code gives the same answer in a backtest and live, and so a decision can be reproduced and tested.
+\item So any cleaning mistake can be found and redone, and nothing is lost.
+\end{enumerate}
+\end{example}

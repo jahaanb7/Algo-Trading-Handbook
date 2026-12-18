@@ -1,0 +1,181 @@
+\chapter{What an Option Is}
+
+\begin{idea}[The one idea of this chapter]
+An option is a contract that gives its owner a \emph{right}, not an obligation, to buy or sell something at a fixed price before a fixed date. The owner pays a fee up front for that right. Because the owner can walk away, the most they can lose is the fee, while the person who sold the right takes on the obligation. In the Harbour, an option is a ticket or an insurance policy. Everything in Part~III is about what such a ticket is worth and who should hold it.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A reservation ticket to buy a crate at a fixed price & A call option & \S\ref{sec:calls}\\
+Storm insurance: the right to sell a crate at a fixed price & A put option & \S\ref{sec:calls}\\
+The price written on the ticket & The strike price & \S\ref{sec:terms}\\
+The last day the cover lasts & The expiration date & \S\ref{sec:terms}\\
+The fee paid for the ticket or policy & The premium & \S\ref{sec:terms}\\
+The insurer who sells the policy & The option writer (seller) & \S\ref{sec:sides}\\
+The clearing clerk guaranteeing the insurer pays & OCC & \S\ref{sec:sides}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Calls and puts}
+\label{sec:calls}
+
+\begin{defn}[Definitions: call, put, underlying]
+A \term{call option} gives its holder the right to \emph{buy} the underlying asset at the strike price. A \term{put option} gives its holder the right to \emph{sell} the underlying asset at the strike price. The \term{underlying} is the asset the option is written on, such as one stock or ETF (Chapter~4).
+\end{defn}
+
+The Harbour makes both easy to picture.
+
+\begin{itemize}
+\item \textbf{A call is a reservation ticket.} You pay a small fee for a ticket saying ``I may buy one crate at \$100 any time before the end of the month.'' If the market price of a crate rises to \$130, your ticket is valuable: you buy at \$100 and the crate is worth \$130. If the price falls to \$70, you tear up the ticket and lose only the fee.
+\item \textbf{A put is storm insurance.} You own a crate and pay a fee for a policy saying ``I may sell my crate at \$100 any time before the end of the month.'' If a storm drives the market to \$70, the policy pays: you still sell at \$100. If the price stays at \$110 you let the policy lapse and lose only the fee.
+\end{itemize}
+
+The word \emph{option} is exact: the holder chooses. That choice is what separates it from a \term{forward} or a \term{future}, in which both sides are bound to trade.
+
+\section{The terms of a contract}
+\label{sec:terms}
+
+Every option is described by the same five facts.
+
+\begin{center}
+\small
+\begin{tabular}{p{3.0cm}p{10.5cm}}
+\toprule
+Term & Meaning\\
+\midrule
+Underlying & What can be bought or sold (for example, shares of one ETF).\\
+Type & Call (right to buy) or put (right to sell).\\
+\label{sec:strike}Strike price \(K\) & The fixed price at which the holder may trade. Also called the exercise price.\\
+Expiration & The last moment the right exists. After it, the option is worthless.\\
+Premium & The price of the option itself, quoted per share.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The multiplier of 100}
+
+A standard US equity or ETF option covers 100 shares. The price you see is per share, so one contract costs 100 times the quoted premium \cite{odd2012}. If a call is quoted at \$2.45, buying one contract costs \(2.45\times100=\$245\). This is why a bot must keep ``per share'' and ``per contract'' straight: mixing them is a hundredfold error. Chapter~4 explained that after splits and mergers a contract may deliver something other than exactly 100 shares, which the bot must refuse to trade.
+
+\subsection{American and European style}
+
+\begin{defn}[Definitions: American-style, European-style]
+An \term{American-style} option can be exercised at any time up to and including expiration. A \term{European-style} option can be exercised only at expiration. The names have nothing to do with geography.
+\end{defn}
+
+Options on individual US stocks and on ETFs are American-style, and Cboe's S\&P~500 index options (SPX) are European-style and settle in cash \cite{cboespx,odd2012}. Cash settlement means that no shares change hands: at expiry the holder simply receives the dollar value by which the option is in the money, times the contract multiplier (\$100 per index point for SPX).
+
+\subsection{Expiration calendars}
+
+Standard monthly options expire on the third Friday of the month, or the business day before if the exchange is closed that Friday. There are also \term{weekly} options, and for the most popular products, daily ones. SPY (an ETF following the S\&P~500) options may expire on Mondays, Wednesdays and Fridays, and Cboe's index options expire every business day \cite{cboespx,cboespyweekly}. Options that expire the same day they are traded are called \term{0DTE} (``zero days to expiry''). Cboe reports that 0DTE options made up a record 66.2\% of all SPX option volume in July 2026 \cite{cboe0dte}. That share comes from the exchange's own releases, and I did not find an independent check of it.
+
+\begin{careful}[0DTE is not where a first bot should start]
+The shorter the life, the faster everything moves and the more the bid-ask spread (Chapter~2) eats. Retail traders favour cheap short-dated options, and one study of retail option trading found they lose money on average, with an average bid-ask spread of about 12\% of the option price on such contracts (the figure differs slightly between versions of the paper) \cite{bryzgalova2023}. For an hourly bot, options with several weeks to expiry leave time to be right and keep the cost of each decision in proportion.
+\end{careful}
+
+\section{Moneyness, intrinsic value and time value}
+
+\begin{defn}[Definitions: in, at and out of the money]
+A call is \term{in the money (ITM)} if the underlying's price \(S\) is above the strike \(K\), \term{at the money (ATM)} if \(S\approx K\), and \term{out of the money (OTM)} if \(S<K\). For a put it is reversed: ITM if \(S<K\), OTM if \(S>K\) \cite{odd2012}.
+\end{defn}
+
+An option's price has two parts \cite{odd2012}.
+
+\begin{itemize}
+\item \term{Intrinsic value}: what you would get by exercising right now. For a call, \(\max(S-K,\,0)\). For a put, \(\max(K-S,\,0)\).
+\item \term{Time value} (or extrinsic value): everything above intrinsic value. It is the price of the chance that the option becomes more valuable before it expires, and it shrinks to zero at expiration.
+\end{itemize}
+
+\begin{example}[Splitting a premium]
+The stock is at \(S=\$103\). A call with strike 100 trades at \$5.10. Intrinsic value is \(103-100=\$3.00\), so time value is \(5.10-3.00=\$2.10\). A put with strike 100 trades at \$1.40. It is out of the money, so intrinsic value is \(\max(100-103,0)=0\) and the whole \$1.40 is time value. An option can never be worth less than its intrinsic value (otherwise anyone could buy it and exercise it for an instant profit).
+\end{example}
+
+\section{Who is on each side}
+\label{sec:sides}
+
+Every option trade has two sides.
+
+\begin{center}
+\small
+\begin{tabular}{p{2.5cm}p{4.3cm}p{3.5cm}p{3.2cm}}
+\toprule
+ & Holder (``long'') & Writer (``short'') & \\
+\midrule
+Pays or receives the premium & Pays & Receives & \\
+Has the right or the obligation & Right & Obligation & \\
+Largest loss (call) & The premium & Unlimited \cite{odd2012} & \\
+Largest loss (put) & The premium & Strike less premium, per share & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Taking a position by buying is called \term{going long}, and by selling it \term{going short} or \term{writing}. Selling an option you do not own the cover for is \term{naked} (or \term{uncovered}). The writer of a naked call has an unlimited potential loss, because the stock price has no ceiling \cite{odd2012}. That asymmetry is why Chapter~18's strategies are forbidden for this book's bot.
+
+The Options Clearing Corporation (Chapter~3) becomes the counterparty to both: the holder's right is a claim on OCC, not on the individual writer. So the holder need not worry whether a particular writer can pay.
+
+\subsection{A real-looking option chain}
+
+Brokers show options as a table called a \term{chain}, one row per strike, calls on one side and puts on the other. Here is a small, illustrative chain with made-up numbers (not a real quote), for a stock at \$103 with one month to expiry.
+
+\begin{center}
+\small
+\begin{tabular}{rrrcrrr}
+\toprule
+\multicolumn{3}{c}{Calls} & & \multicolumn{3}{c}{Puts}\\
+\cmidrule(r){1-3}\cmidrule(l){5-7}
+Bid & Ask & Volume & Strike & Bid & Ask & Volume\\
+\midrule
+7.20 & 7.40 & 120 & 97.5 & 0.55 & 0.65 & 90\\
+5.00 & 5.20 & 540 & 100 & 1.30 & 1.40 & 610\\
+3.05 & 3.20 & 410 & 102.5 & 2.35 & 2.50 & 350\\
+1.65 & 1.75 & 700 & 105 & 3.80 & 4.00 & 260\\
+0.80 & 0.90 & 230 & 107.5 & 5.65 & 5.95 & 40\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Notice that the spread (ask minus bid) is a larger fraction of the price for cheap options. A bot would look at the mid-price \((\text{bid}+\text{ask})/2\), the spread, and the volume together, in line with the rule in Chapter~2 to refuse thin books.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Always keep units explicit.} Store premiums per share and the multiplier separately. Dollar cost \(=\) premium \(\times\) multiplier \(\times\) contracts.
+\item \textbf{Know the style of every product.} American-style options can be exercised against you at any time (Chapter~19), European-style ones cannot.
+\item \textbf{Trade only plain, liquid contracts.} Standard 100-share contracts, tight spreads, real volume.
+\item \textbf{Prefer weeks, not hours, to expiry at first.} Cost per decision is lower relative to the premium.
+\item \textbf{Only buy rights or sell capped obligations.} The unlimited-loss structures are outside the bot's mandate.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A call is the right to buy at the strike; a put is the right to sell. The holder pays a premium; the writer receives it and takes on the obligation.
+\item A standard US equity option covers 100 shares, so contract cost is premium \(\times100\).
+\item American-style options can be exercised any time, European-style only at expiry. Index options such as SPX are European and cash-settled.
+\item Premium \(=\) intrinsic value \(+\) time value. Time value decays to zero at expiry.
+\item A holder can lose only the premium. A naked call writer can lose without limit.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A put with strike \$50 trades at \$3.20 when the stock is \$48. Find intrinsic value and time value, and the cost of one contract.
+\item A call with strike \$80 is quoted \$1.10 bid and \$1.30 ask. What is the mid-price and the spread as a percentage of the mid?
+\item You buy a call for \$2.00 (strike \$100). What is the most you can lose per contract, and what stock price at expiry makes you break even?
+\item Why can a European call never be exercised early, and why is that a feature rather than a bug for a seller?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Intrinsic \(=50-48=\$2.00\); time value \(=\$1.20\); one contract costs \(3.20\times100=\$320\).
+\item Mid \(=\$1.20\); spread \(=0.20/1.20=16.7\%\).
+\item Maximum loss \(=2.00\times100=\$200\) (if the stock ends at or below 100). Breakeven stock price \(=100+2=\$102\).
+\item A European option has no exercise right before expiry, so the writer faces no surprise assignment (Chapter~19) and can plan around a single date.
+\end{enumerate}
+\end{example}

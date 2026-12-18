@@ -1,0 +1,201 @@
+\chapter{Canada and the US: Rules, Hours and Taxes}
+
+\begin{idea}[The one idea of this chapter]
+Your bot will trade in the American harbour while you live in the Canadian one. Two sets of rules apply to you: the rules of the market you trade in, and the tax and account rules of the country you live in. The second set can matter more than a small edge, because a strategy that wins before tax can lose after it.
+\end{idea}
+
+\begin{careful}[This is not tax or legal advice]
+I am describing rules as I could confirm them in December 2026, and I mark each point I could not confirm. Tax rules change, and your own situation (province, age, other income) changes the answer. Before any live trading, check the cited pages and ask an accountant. While the bot only paper trades, none of the tax rules below apply, because no real gain exists.
+\end{careful}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+Two neighbouring harbours with different rules & The US and Canadian markets & \S\ref{sec:regs}\\
+The US harbour master, and the dockhands' guild & The SEC, and FINRA & \S\ref{sec:regs}\\
+The Canadian harbour master's office & CIRO and the provincial commissions & \S\ref{sec:regs}\\
+Days the hall is shut & Market holidays & \S\ref{sec:hours}\\
+The toll for crossing between harbours & Currency conversion & \S\ref{sec:fx}\\
+The toll-keeper who takes a share of profits & The tax authority (CRA) & \S\ref{sec:tax}\\
+A sealed cold-store whose contents leave untaxed & A TFSA & \S\ref{sec:tfsa}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Who makes the rules}
+\label{sec:regs}
+
+Each harbour has its own harbour master. There are layers.
+
+\begin{center}
+\small
+\begin{tabular}{p{2.3cm}p{5.8cm}p{5.6cm}}
+\toprule
+ & United States & Canada\\
+\midrule
+Government regulator & \term{SEC} (Securities and Exchange Commission) writes and enforces federal securities rules & No single national regulator. Each province and territory has its own securities commission, coordinated by the Canadian Securities Administrators\\
+Industry self-regulator & \term{FINRA} oversees broker-dealers, under SEC supervision & \term{CIRO} (Canadian Investment Regulatory Organization) oversees investment dealers and trading on Canadian markets\\
+Exchanges and clearing & Each exchange runs its own rules; OCC and NSCC clear (Chapter~3) & TSX and other marketplaces; separate clearing\\
+If a broker fails & SIPC (Chapter~3) & CIPF (Chapter~3)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+CIRO was created on 1 January 2023 by merging two earlier bodies, IIROC (which oversaw investment dealers) and the MFDA (which oversaw mutual fund dealers) \cite{ciroformation}.
+
+\subsection{Which rules reach you?}
+
+The rules that bind you most directly are your \emph{broker's}, because the broker is the regulated party and passes its obligations on to you in the account agreement. Two cases:
+\begin{itemize}
+\item \textbf{A Canadian broker} (regulated in Canada, a CIRO member) can give you access to US-listed options, and your account sits under Canadian rules and investor protection.
+\item \textbf{A US broker} accepts Canadian customers on its own terms, and your account sits under US rules and protection. You also deal with US forms for foreign customers.
+\end{itemize}
+Chapter~40 compares the realistic choices. At this point it is enough to know that the choice of broker is also the choice of rulebook.
+
+\subsection{Rules that shape a small account}
+
+\begin{itemize}
+\item \textbf{Pattern day trader (PDT).} For many years US rules labelled an account that made four or more day trades in five days a ``pattern day trader'' and required \$25{,}000 of equity. In April 2026 FINRA adopted new intraday margin standards that remove the label and the \$25{,}000 minimum, replacing them with a requirement to hold enough margin throughout the day; FINRA's stated effective date was 4 June 2026 \cite{finra2610}. Brokers roll rules out on their own schedules (one large broker's date was a few days later), so \emph{your broker's} current rule is what counts.
+\item \textbf{Settlement.} US stocks settle one business day after the trade (Chapter~3).
+\item \textbf{Options approval.} The broker, not the regulator, decides which strategies you may trade, and it asks about your experience and income to set the level.
+\item \textbf{Age.} Real accounts need an adult account holder. The age of majority is 18 or 19 depending on the province, and the TFSA below needs you to be 18 or older \cite{cratfsaopen}. Paper trading has no such limit.
+\end{itemize}
+
+\section{Hours and holidays}
+\label{sec:hours}
+
+Chapter~2 gave the trading day: 9:30 to 16:00 Eastern Time. TSX and US exchanges share these hours. They do \emph{not} share holidays, and a bot with a calendar copied from the wrong country will either sleep through open days or place orders into a closed market.
+
+\begin{itemize}
+\item \textbf{US holidays that Canada does not observe}: for example Martin Luther King Jr.\ Day, Presidents' Day, Juneteenth and Independence Day (4 July).
+\item \textbf{Canadian holidays that the US does not observe}: for example Victoria Day and Canada Day (1 July).
+\item \textbf{Same name, different date}: Thanksgiving is in October in Canada and November in the US.
+\item \textbf{Early closes}: US exchanges close early (13:00 Eastern) on a few days each year, such as the day after Thanksgiving, and options follow their own schedule.
+\end{itemize}
+
+I did not retrieve the 2027 exchange calendar, so the list above is for orientation. Take the dates from the exchange itself (NYSE and Cboe publish them), never from a national holiday list. Also, because options expire on Fridays, a Friday holiday moves the expiry earlier, which matters for Chapter~19.
+
+\begin{careful}[Two clocks]
+Your computer sits in your time zone, which may be Eastern, Pacific or something else, and daylight-saving changes happen on different dates in different countries in some years. Store every timestamp in UTC and convert to Eastern Time only to decide what the market is doing. This repeats the rule from Chapter~2.
+\end{careful}
+
+\section{Two currencies}
+\label{sec:fx}
+
+US stocks and options are priced in US dollars, and your account and taxes are in Canadian dollars. Every time money crosses, it is converted at an \term{exchange rate} (the number of Canadian dollars for one US dollar) and the broker or bank takes a margin on it, usually through the spread between the buy and sell rate. In the Harbour, it is the toll for crossing between harbours. Brokers differ widely in this toll, and some let you hold US dollars in the account so you convert rarely.
+
+\begin{example}[The toll, in numbers]
+You convert C\$10{,}000 to US dollars at a rate of 1.3500 CAD per USD, so you receive US\$7{,}407.41. If you convert back right away, the broker applies a margin that is, say, 1.5\% on each conversion. Then you pay about \(10{,}000\times(1-0.985\times0.985)\approx\$297.75\) in conversion costs for a round trip, before the market has moved at all. (The 1.5\% is a made-up figure to show the size. Real margins vary by broker and by account type.)
+\end{example}
+
+There is a second effect. For tax, your gain on a US trade is generally measured in Canadian dollars, using the exchange rate on the days you bought and sold. So the dollar's movement can create a gain or loss on top of the trade itself. Check this with the CRA's capital-gains guidance \cite{cragains}.
+
+\section{Tax: investing or running a business?}
+\label{sec:tax}
+
+Canada taxes money from trading in one of two ways, and the difference is large.
+
+\begin{defn}[Definitions: capital gain, business income, inclusion rate]
+A \term{capital gain} is the profit when you sell an asset for more than you paid. Only part of it, set by the \term{inclusion rate}, is added to your taxable income. \term{Business income} is profit from carrying on a business, and all of it is taxable income. Whether trading is investing or a business depends on the facts, not on what you call it.
+\end{defn}
+
+The inclusion rate for capital gains is one-half. A planned increase to two-thirds was cancelled in March 2025 \cite{pmcapgains}, and I found nothing since that changes it, but you should re-check before going live \cite{cragains}.
+
+\subsection{What decides which one you are}
+
+The CRA's audit manual says the question is whether the taxpayer is trading or investing: property bought with the intention of reselling at a profit can give business income, and even a single transaction can be a business transaction, so frequency alone is not decisive \cite{cragains}. There is no published number of trades that tips you over. The factors people usually weigh are how often you trade, how long you hold, how much time you spend, whether you use borrowed money, and whether the activity looks like a business.
+
+A bot that makes a decision every hour and trades short-dated options is far toward the ``trading'' end of this scale. For planning, assume that profits from your bot may be treated as business income in a taxable account, and ask an accountant. Compare the outcomes.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch05_tax.pdf}
+\caption{What is left of a \$1{,}000 gain under three treatments. The tax rate used (30\% on the next dollar) is hypothetical; yours depends on income and province.}
+\label{fig:tax}
+\end{figure}
+
+\begin{example}[One gain, three outcomes]
+Suppose your marginal tax rate, the rate on the next dollar you earn, is 30\% (hypothetical). A \$1{,}000 gain gives:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Treatment & Tax & You keep\\
+\midrule
+Inside a TFSA, treated as investing & \$0 & \$1{,}000\\
+Capital gain, taxable account & \(1000\times0.5\times0.30=\$150\) & \$850\\
+Business income & \(1000\times0.30=\$300\) & \$700\\
+\bottomrule
+\end{tabular}
+\end{center}
+A strategy earning 12\% before tax then earns about 10.2\% as a capital gain, or 8.4\% as business income. If your edge is thin, the tax category is part of whether the strategy works.
+\end{example}
+
+Losses also behave differently. As I understand the general rule, a capital loss can offset only capital gains, while a business loss can offset other income, which is another reason the category matters. Confirm this with the CRA guide \cite{cragains}.
+
+\section{The TFSA}
+\label{sec:tfsa}
+
+A \term{Tax-Free Savings Account (TFSA)} is a registered account in which investment growth is not taxed, and neither are withdrawals. You can open one if you are a Canadian resident, are 18 or older (19 in provinces where that is the age of majority), and have a Social Insurance Number \cite{cratfsaopen}. You may put in only as much as your \term{contribution room}, which grows each year; the 2026 annual limit is \$7{,}000, with \$7{,}500 reported for 2027 \cite{cratfsalimit}. Contributing more than your room is penalised, so check your room in your CRA account.
+
+A TFSA sounds like the ideal home for a trading bot, since gains are tax-free. There are three catches.
+
+\begin{enumerate}
+\item \textbf{Business income is still taxed.} The CRA's folio says a TFSA is generally taxable on its business income, and it names some option-writing strategies as ones that may count as carrying on a business \cite{crafolio}. That document is old, and I found no current test, so an account that trades hourly could be challenged. The consequence is tax on the account's profits, and there are also filing duties. This is a real risk for this bot and a reason to ask an accountant first.
+\item \textbf{Losses are not deductible.} As I understand the rules, a loss inside a TFSA cannot be claimed against other income, and the contribution room that was lost with it is not given back. Confirm this with the CRA.
+\item \textbf{Strategy limits.} A short sale in a TFSA is effectively prohibited \cite{crafolio}, and brokers restrict which option strategies a TFSA may use. This conflicts with Chapter~18's undefined-risk strategies, which the bot avoids anyway.
+\end{enumerate}
+
+\subsection{US dividends and the withholding tax}
+
+When a US company pays a dividend to a foreign holder, the US takes a \term{withholding tax} before you see it. For Canadians with the right form on file the treaty rate is 15\%, against 30\% by default. Broker education pages say that in a TFSA this tax is generally not recoverable, while in an RRSP (a retirement account) qualifying US dividends on directly held stocks are generally exempt \cite{brokerwithholding}. Those pages disagree on how it applies to funds that hold the stocks, and I found no CRA or IRS text, so treat this as a point to verify. The size matters for strategies that hold shares through dividends.
+
+\begin{example}[The dividend toll]
+A US stock held in a TFSA pays \$1{,}000 of dividends. At 15\% withholding, \$150 is taken before it arrives, leaving \$850. The tax is paid in a tax-free account, so you cannot claim it back as you could in an ordinary taxable account.
+\end{example}
+
+Options themselves pay no dividends, so a bot trading only options is not directly affected. It is affected if it ever holds shares, for example after an assignment (Chapter~19).
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Paper trade first.} No tax or registration rule bites until real money is used, so use that time to answer the questions in this chapter.
+\item \textbf{Use the exchange calendar.} Take open days, early closes and expiry dates from the exchange, store time in UTC, and test the bot across a US-only and a Canada-only holiday.
+\item \textbf{Budget the tax.} Judge the strategy on \emph{after-tax} results under the worst plausible treatment, which is business income.
+\item \textbf{Log the data tax needs.} Record each trade with its date, time, price, currency and the exchange rate used. Reconstructing this later is painful.
+\item \textbf{Decide the account before you decide the strategy.} A TFSA, a taxable account and a US broker each limit what is allowed.
+\item \textbf{Re-check the volatile facts.} The rules that changed in 2026 (day-trading margin) or were proposed (the inclusion rate) are the likeliest to change again.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item The US has the SEC and FINRA. Canada has provincial commissions and CIRO. Your broker's rulebook is the one that binds you day to day.
+\item The \$25{,}000 pattern-day-trader rule was replaced by an intraday margin standard in 2026. Brokers roll it out on their own dates.
+\item US and Canadian holidays differ. Use the exchange's calendar.
+\item Conversion between currencies has a cost, and tax on US trades is measured in Canadian dollars.
+\item Capital gains are half included in income. Business income is fully taxed, and frequent options trading risks being treated as business income, also inside a TFSA.
+\item The TFSA has a 2026 limit of \$7{,}000, and US dividends in one can be hit by a withholding tax I could not confirm from a primary source.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item With a 40\% marginal rate, how much of a \$2{,}000 gain do you keep as a capital gain, and how much as business income?
+\item On a US dividend of \$400 held in a TFSA, how much arrives after the 15\% withholding?
+\item A US holiday falls on a Monday and Canada's does not. What happens if your bot's calendar is the Canadian one?
+\item You convert C\$5{,}000 at 1.40 and the broker's margin is 1\% each way. What is the round-trip conversion cost in Canadian dollars, and why must it be counted?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Capital gain: tax \(2000\times0.5\times0.40=\$400\), keep \$1{,}600. Business income: tax \(2000\times0.40=\$800\), keep \$1{,}200.
+\item \(400\times0.85=\$340\).
+\item The bot thinks the market is open, but the US exchange is closed. It requests quotes that are stale or missing and may send orders that are rejected or sit until the next open. It must be set to the exchange calendar.
+\item Round trip \(5000\times(1-0.99\times0.99)=5000\times0.0199=\$99.50\). It is a certain cost on every crossing, unrelated to the market, so a strategy has to earn it back before it makes a profit.
+\end{enumerate}
+\end{example}

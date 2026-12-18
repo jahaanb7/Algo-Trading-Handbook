@@ -1,0 +1,119 @@
+\chapter{Mean Reversion}
+
+\begin{idea}[The one idea of this chapter]
+Some quantities wander but are pulled back toward a typical level, like a cork on a rubber band. If a price or a spread really behaves this way, you can buy when it is far below normal and sell when it is far above. The catch is that a series that merely \emph{looks} like it reverts can be a trend in disguise, and mean reversion strategies lose heavily when the old normal is replaced by a new one.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.7cm}p{5.2cm}p{3.9cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A cork on a rubber band, pulled back to a mooring & A mean-reverting process & \S\ref{sec:ou}\\
+How long the cork takes to come halfway back & Half-life & \S\ref{sec:half}\\
+How many typical wobbles away from the mooring the cork is & A z-score & \S\ref{sec:z}\\
+The mooring chain snapping and the cork drifting out to sea & A regime change & \S\ref{sec:risk}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The idea and the evidence}
+\label{sec:ou}
+
+Chapter~10 described a random walk: each step is independent of the last, so there is no pull back. A \term{mean-reverting} series differs: when it is above its long-run mean the next step tends to be down, and vice versa. The standard model is the \term{Ornstein--Uhlenbeck process}. In discrete time, one step is
+\[
+x_{t+1}-\mu=\varphi\,(x_t-\mu)+\varepsilon_{t+1},\qquad 0<\varphi<1,
+\]
+where \(\mu\) is the mean level, \(\varphi\) is the fraction of the gap that survives to the next step (a number near 0 means a fast pull, near 1 a slow one) and \(\varepsilon\) is noise. If \(\varphi=1\) it is a random walk.
+
+What does the evidence say about stock prices? It depends on the horizon. Lo and MacKinlay rejected the random-walk hypothesis for weekly US stock returns \cite{lomackinlay1988}. Poterba and Summers found evidence of mean reversion in stock prices over longer horizons \cite{poterbasummers1988}. And for individual stocks, Jegadeesh found predictable behaviour in returns, with reversals at the one-month horizon \cite{jegadeesh1990}. So reversal at short horizons for individual stocks and momentum at medium horizons (Chapter~25) coexist. Which one you see depends on the asset, the horizon and the period.
+
+\section{Half-life}
+\label{sec:half}
+
+\begin{defn}[Definition: half-life]
+The \term{half-life} of mean reversion is the time for the gap from the mean to shrink by half. With \(\varphi\) per step, \(\text{half-life}=-\ln 2/\ln\varphi\) steps.
+\end{defn}
+
+\begin{example}[Half-life]
+If a spread keeps 90.5\% of its gap each day (\(\varphi=e^{-0.1}=0.905\)), the half-life is \(0.693/0.100=6.9\) days. A half-life of a week suggests holding trades for days. A half-life of 200 days suggests the series is close to a random walk for practical purposes. You estimate \(\varphi\) by regressing \(x_{t+1}\) on \(x_t\) (Chapter~11) and reading off the slope, with the usual warning that the estimate is noisy (Chapter~8).
+\end{example}
+
+\section{The z-score rule}
+\label{sec:z}
+
+\begin{defn}[Definition: z-score]
+The \term{z-score} of a value is how many standard deviations it lies from the mean: \(z=(x-\bar x)/s\).
+\end{defn}
+
+A basic rule: sell when \(z>+2\), buy when \(z<-2\), and close when \(z\) crosses zero. These bands are similar to Bollinger bands, which draw a moving average plus and minus two standard deviations around the price.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ch26_meanrev.pdf}
+\caption{\emph{Simulation, not market data.} A mean-reverting series (half-life about 7 days) shown as a z-score, with sell and buy triggers at \(\pm2\). The triangles mark the trades the rule would have opened; each closes when the series returns to zero.}
+\label{fig:meanrev}
+\end{figure}
+
+\begin{example}[One decision]
+A stock's 20-day mean is \$98.00 with a standard deviation of \$1.50. At \$100.25, \(z=(100.25-98)/1.5=1.5\): inside the bands, no trade. At \$101.50, \(z=2.33\): the rule says sell (or take a bearish defined-risk position).
+\end{example}
+
+In 200 days, the simulated series in Figure~\ref{fig:meanrev} crossed the bands only three times. A strict \(\pm2\) rule trades rarely, and each trade is a bet on one wobble.
+
+\section{How it goes wrong}
+\label{sec:risk}
+
+\begin{itemize}
+\item \textbf{The mean moves.} If a company's prospects change, a price far below its old average is not cheap, it is where the new level is. Buying it is catching a falling knife.
+\item \textbf{Trends are not reversion.} A trending series wanders far from any past average, and a z-score of \(-2\) can become \(-5\).
+\item \textbf{The estimate is unstable.} The mean, the standard deviation and \(\varphi\) are all estimated on a window, and look different in the next one.
+\item \textbf{Payoff shape.} Mean reversion tends to win often and lose big when the regime breaks, like selling volatility (Chapter~20). Without a stop, the loss is open-ended.
+\end{itemize}
+
+Mean reversion and trend following are close to opposites. A bot that holds both must know which regime it is in, or accept that each will lose when the other wins.
+
+\section{With options}
+
+Mean-reversion views fit \emph{credit spreads} and condors (Chapter~17): you sell a range and win if the price comes back or stays put, with a defined worst case if it does not. The reversal horizon should be shorter than the time to expiry, so that you are not assigned or stopped out in the meantime (Chapter~19), and the premium you collect must exceed the spread costs.
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Estimate and log the half-life.} Skip assets whose estimated half-life is long relative to your holding period.
+\item \textbf{Use a time stop.} If the series has not reverted after a few half-lives, exit. The hypothesis is probably wrong.
+\item \textbf{Use a distance stop.} Exit at a fixed multiple of the entry z-score (such as 3 or 4), because the loss must be bounded.
+\item \textbf{Keep parameters few and test out of sample} (Chapter~35). The band width and window length are easy to over-tune.
+\item \textbf{Prefer defined-risk structures} for reversion trades.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A mean-reverting series is pulled back to a mean. The pull strength is \(\varphi\), and the half-life is \(-\ln2/\ln\varphi\).
+\item Evidence is mixed by horizon: short-horizon reversals in individual stocks, medium-horizon momentum.
+\item The z-score rule buys low and sells high relative to a rolling mean.
+\item The main risks are a moving mean, trends mistaken for reversion, and unstable estimates.
+\item Defined-risk credit structures suit the view. A time stop and a distance stop are needed.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A series keeps 80\% of its gap each day. What is the half-life?
+\item The 30-day mean is 50, the standard deviation is 2, and the price is 55. What is the z-score and what does the \(\pm2\) rule say?
+\item Why is a z-score of \(-2\) not proof that a stock is cheap?
+\item A half-life estimate for a pair is 150 days. Is it suitable for a 5-day trade?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item \(-\ln2/\ln0.8=0.693/0.223=3.1\) days.
+\item \(z=(55-50)/2=2.5\): the rule says sell (or bearish).
+\item The mean may have shifted, or the series may be trending, so the old average is the wrong reference.
+\item No. It will barely move toward the mean in 5 days.
+\end{enumerate}
+\end{example}

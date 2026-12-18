@@ -1,0 +1,141 @@
+\chapter{Probability and Distributions}
+
+\begin{idea}[The one idea of this chapter]
+Next hour's return is not known, but it is not arbitrary either. A \emph{distribution} describes how likely each outcome is. The most common choice, the bell curve, is convenient and badly wrong at the edges: real markets produce huge moves far more often than the bell curve allows. Options are priced for exactly those edges, so a bot that trusts the bell curve will underprice the risk it sells.
+\end{idea}
+
+\section{New in the Harbour}
+
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{5.2cm}p{4.0cm}}
+\toprule
+In the Harbour & In the market & First used in\\
+\midrule
+A tally of every day's wave height over many years & A distribution of returns & \S\ref{sec:rv}\\
+Rogue waves, far bigger than the tally predicts & Fat tails & \S\ref{sec:fat}\\
+Storms that push the water down more often than up & Negative skew & \S\ref{sec:fat}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Random variables and distributions}
+\label{sec:rv}
+
+A \term{random variable} is a quantity whose value is not yet known, such as tomorrow's return. Write it \(X\). Its \term{distribution} says how likely each value is.
+
+\begin{defn}[Definitions: mean, variance, standard deviation]
+The \term{mean} (or expected value) \(\mu=E[X]\) is the probability-weighted average of the outcomes. The \term{variance} is the average squared distance from the mean, \(\sigma^2=E[(X-\mu)^2]\). The \term{standard deviation} \(\sigma\) is its square root, in the same units as \(X\). It measures typical spread.
+\end{defn}
+
+\begin{example}[A small discrete example]
+A trade ends with a profit of \(-2\), \(0\) or \(+3\) dollars with probabilities \(0.2,0.5,0.3\). The mean is \(0.2(-2)+0.5(0)+0.3(3)=0.5\). Using the shortcut \(\sigma^2=E[X^2]-\mu^2\): \(E[X^2]=0.2(4)+0+0.3(9)=3.5\), so \(\sigma^2=3.5-0.25=3.25\) and \(\sigma=\$1.80\).
+\end{example}
+
+For a continuous quantity such as a return, the distribution is drawn as a curve called a \term{density}. The area under the curve between two values is the probability of landing between them, and the total area is 1.
+
+Two facts help throughout the book. Means always add, \(E[aX+bY]=aE[X]+bE[Y]\). Variances add only for independent quantities, \(\mathrm{Var}(X+Y)=\mathrm{Var}(X)+\mathrm{Var}(Y)\) (Chapter~11 handles the dependent case).
+
+\section{The normal distribution}
+
+The \term{normal distribution} (the bell curve) with mean \(\mu\) and standard deviation \(\sigma\) has density
+\[
+f(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\!\Bigl(-\frac{(x-\mu)^2}{2\sigma^2}\Bigr).
+\]
+You rarely need the formula. What matters is that it is fully described by two numbers, and that probabilities depend on how many standard deviations a value is from the mean. That count is the \term{z-score}:
+\[
+z=\frac{x-\mu}{\sigma}.
+\]
+
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+Range & Probability inside (normal) & Probability outside\\
+\midrule
+\(\mu\pm1\sigma\) & 68.3\% & 31.7\%\\
+\(\mu\pm2\sigma\) & 95.4\% & 4.6\%\\
+\(\mu\pm3\sigma\) & 99.7\% & 0.3\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{example}[A z-score]
+A stock's daily returns have mean \(0.05\%\) and standard deviation \(1\%\). A day of \(-3\%\) has \(z=(-3-0.05)/1=-3.05\). Under the normal curve, a day this bad or worse happens with probability about \(0.11\%\), roughly once in 880 days, or about once every 3.5 years.
+\end{example}
+
+Why is the normal curve everywhere? The \term{central limit theorem} says that adding up many small independent random pieces gives something close to a normal distribution, whatever the pieces look like. A day's return is the sum of thousands of small trades, so it is plausible that returns are close to normal. It is a good first model, and it is where Black and Scholes started (Chapter~14).
+
+\section{Fat tails and skew}
+\label{sec:fat}
+
+Real returns have two features the normal curve lacks. They were documented decades ago for stocks and many other markets \cite{mandelbrot1963,cont2001}.
+
+\begin{defn}[Definitions: kurtosis, fat tails, skewness]
+\term{Kurtosis} is \(E[(X-\mu)^4]/\sigma^4\). For a normal distribution it equals 3, and the amount above 3 is the \term{excess kurtosis}. A distribution with positive excess kurtosis has \term{fat tails}: extreme moves happen more often than the normal curve says. \term{Skewness} is \(E[(X-\mu)^3]/\sigma^3\). A negative skew means the big moves are more often downward.
+\end{defn}
+
+Cont's survey of empirical studies lists, among the properties common to many markets, that the unconditional distribution of returns shows heavy tails with positive excess kurtosis, while returns themselves are almost uncorrelated through time \cite{cont2001}. Stock-index returns also tend to be negatively skewed: crashes are sharper than rallies. This asymmetry is part of why index put options cost more than equally distant calls (Chapter~16).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/ch07_tails.pdf}
+\caption{A normal curve and a fat-tailed curve (a Student \(t\) distribution with 3 degrees of freedom), scaled to the same standard deviation. The two look similar in the middle. On the log scale at right, the chance of a move beyond \(k\) standard deviations differs by factors of thousands to billions. These are theoretical curves.}
+\label{fig:tails}
+\end{figure}
+
+\begin{example}[How wrong can the normal curve be?]
+Under a normal curve with daily standard deviation 1\%, a one-day fall of 5 standard deviations or more has probability \(2.9\times10^{-7}\). With 252 trading days a year that is about one such day every \(1/(2.9\times10^{-7}\times252)\approx13{,}800\) years. On 19 October 1987, the S\&P 500 fell about 20\% in a single day \cite{feds200713,brady1988}. If its daily standard deviation was about 1\%, that is a 20-standard-deviation move, which the normal curve says should essentially never happen in the lifetime of the universe. The curve is not slightly off, it is the wrong shape in the tails.
+\end{example}
+
+\begin{idea}[In the Harbour]
+The daily wave heights look bell-shaped in calm weather. But once in a long while a rogue wave comes through that the bell curve says is impossible. Options, which are insurance against exactly such waves, are priced with that in mind (Chapter~16).
+\end{idea}
+
+\subsection{Skew in a payoff: picking up pennies}
+
+Skew is not only a feature of the market. Your own strategy can have it. A strategy that wins small amounts most of the time and loses rarely but heavily has negative skew, and its average hides the danger.
+
+\begin{example}[Pennies in front of a steamroller]
+A trade wins \$100 with probability 90\% and loses \$1{,}200 with probability 10\%. The mean is \(0.9(100)+0.1(-1200)=90-120=-\$30\). It wins nine times out of ten and still loses money on average. If the loss were \$800, the mean would be \(+\$10\) but a single loss would wipe out eight wins. Selling option premium (Chapter~28) often has this shape.
+\end{example}
+
+\begin{careful}[Win rate is a poor target]
+A bot optimized for a high win rate is very likely to be selling negative skew. Judge a strategy by total expected profit, the size of its worst losses, and how it behaves in the tails, not by how often it wins.
+\end{careful}
+
+\section{What this means for your bot}
+
+\begin{idea}[Design rules from this chapter]
+\begin{enumerate}
+\item \textbf{Do not assume normal returns.} Use models and risk limits that survive moves of 5 or more standard deviations.
+\item \textbf{Cap the loss on every position at entry.} If the tail is fatter than your model says, a defined-risk structure (Chapter~17) still has a known worst case.
+\item \textbf{Measure the shape of your strategy's profits.} Record the mean, the standard deviation, the skewness and the worst 1\% of outcomes, not just the win rate.
+\item \textbf{Use the normal curve only as a rough guide} for typical days, and say so wherever it appears in the spec.
+\end{enumerate}
+\end{idea}
+
+\subsection*{Chapter summary}
+\begin{itemize}
+\item A distribution says how likely each outcome is. The mean and standard deviation describe its centre and spread.
+\item The normal curve is defined by those two numbers. A z-score counts standard deviations from the mean.
+\item Real returns have fat tails (excess kurtosis) and often negative skew, and daily returns are close to uncorrelated.
+\item A strategy can be negatively skewed even when it wins most trades. Its average, not its win rate, tells whether it works.
+\end{itemize}
+
+\subsection*{Check yourself}
+\begin{enumerate}
+\item A trade makes \(-2,0,+3\) dollars with probabilities \(0.2,0.5,0.3\). Confirm the mean is \(\$0.50\) and find the standard deviation.
+\item Daily returns have mean \(0.05\%\) and standard deviation \(1\%\). Find the z-score of a \(+2.55\%\) day.
+\item A trade wins \$50 with probability 80\% and loses \$150 with probability 20\%. What is its mean?
+\item By how much does the normal curve say a move beyond \(\pm3\sigma\) happens on a given day, and how many such days in 252?
+\end{enumerate}
+
+\begin{example}[Answers]
+\begin{enumerate}
+\item Mean: \(-0.4+0+0.9=0.5\). Variance \(=3.5-0.25=3.25\), standard deviation \(\$1.80\).
+\item \(z=(2.55-0.05)/1=2.5\).
+\item \(0.8(50)+0.2(-150)=40-30=+\$10\): positive on average, but one loss undoes three wins.
+\item The probability outside \(\pm3\sigma\) is \(0.27\%\), so \(252\times0.0027\approx0.7\) days a year under the normal curve.
+\end{enumerate}
+\end{example}
